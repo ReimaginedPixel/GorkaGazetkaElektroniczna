@@ -37,6 +37,8 @@ export interface AdminServerOptions {
   setPasswordHash: (hash: string) => void;
   getConfig: () => AppConfig;
   onConfigSaved: (config: AppConfig) => void;
+  /** Aktualności ze strony szkoły (opcjonalnie — testy serwera działają bez). */
+  news?: { getState: () => unknown; syncNow: () => Promise<unknown> } | null;
 }
 
 // ── Podpisany token sesji (HMAC) ────────────────────────────────────────────
@@ -182,6 +184,19 @@ export function createAdminServer(opts: AdminServerOptions): {
 
   app.get('/api/config', requireAuth, (_req, res) => {
     res.json({ config: opts.getConfig() });
+  });
+
+  // Aktualności ze strony szkoły: podgląd + przycisk "Pobierz teraz".
+  app.get('/api/news', requireAuth, (_req, res) => {
+    res.json({ news: opts.news?.getState() ?? null });
+  });
+
+  app.post('/api/news/sync', requireAuth, async (_req, res) => {
+    if (!opts.news) {
+      res.status(503).json({ error: 'Pobieranie aktualności jest wyłączone.' });
+      return;
+    }
+    res.json({ news: await opts.news.syncNow() });
   });
 
   app.post('/api/config', requireAuth, (req, res) => {

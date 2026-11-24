@@ -17,6 +17,8 @@ import crypto from 'node:crypto';
 import { DEFAULT_CONFIG, loadConfigFile } from '../lib/config';
 import type { AppConfig } from '../lib/types';
 import { createAdminServer, getLanUrls } from './server';
+import { createNewsSync, type NewsSync } from './newsSync';
+import { SCHOOL_WP_BASE } from '../lib/schoolNews';
 
 // ── Ścieżki i .env ──────────────────────────────────────────────────────────
 // Paths are initialized in app.whenReady() to ensure app is ready before calling getPath().
@@ -52,6 +54,7 @@ function initPaths(): void {
 let currentConfig: AppConfig = DEFAULT_CONFIG;
 let mainWindow: BrowserWindow | null = null;
 let watcher: FSWatcher | null = null;
+let newsSync: NewsSync | null = null;
 
 // ── Pojedyncza instancja ────────────────────────────────────────────────────
 if (!app.requestSingleInstanceLock()) {
@@ -161,9 +164,24 @@ app.whenReady().then(() => {
   if (!existsSync(uploadsDir)) mkdirSync(uploadsDir, { recursive: true });
   watchConfig();
 
+  // Aktualności ze strony szkoły: cache od razu, świeże wpisy przy starcie i codziennie o 6:00.
+  newsSync = createNewsSync({
+    base: SCHOOL_WP_BASE,
+    perPage: 8,
+    cacheFile: path.join(app.getPath('userData'), 'news.json'),
+    imagesDir: path.join(uploadsDir, 'news'),
+    publicPrefix: '/uploads/news',
+    syncHour: 6,
+    onUpdate: (state) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send('news:update', state);
+    },
+  });
+  newsSync.start();
+
   // IPC dla renderera.
   ipcMain.handle('config:get', () => currentConfig);
   ipcMain.handle('admin:info', () => ({ port: ADMIN_PORT, urls: getLanUrls(ADMIN_PORT) }));
+  ipcMain.handle('news:get', () => newsSync?.getState() ?? null);
 
   // Serwer panelu admina (LAN).
   const admin = createAdminServer({
@@ -183,6 +201,7 @@ app.whenReady().then(() => {
       currentConfig = cfg;
       broadcastConfig();
     },
+    news: newsSync,
   });
   admin
     .start()
@@ -214,6 +233,7 @@ app.on('second-instance', () => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   watcher?.close();
+  newsSync?.stop();
 });
 
 app.on('window-all-closed', () => {
