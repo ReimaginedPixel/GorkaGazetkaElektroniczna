@@ -1,26 +1,125 @@
-# Gazetka Górka — elektroniczna gazetka / dashboard lekcyjny
+# Gazetka Górka
 
-Desktopowa aplikacja **Electron** w trybie **kiosk** na monitor przy szkolnej
-gazetce / na korytarzu (Technikum Rabka — „Górka”). UI w stylu *Instagram
-feed / story* + stały dashboard lekcyjny. Wszystkie teksty po polsku.
+Elektroniczna gazetka na szkolny korytarz „Górki” w Rabce-Zdroju. Aplikacja
+**Electron** działa 24/7 na pełnym ekranie (tryb kiosk), a treści zmienia się
+z telefonu przez panel admina w sieci szkolnej. Wszystkie teksty po polsku.
 
-Projektowana do odczytu **z 5–10 m**: jedna najważniejsza informacja jest
-największym elementem ekranu (gigantyczny timer do końca lekcji), wysoki
-kontrast, ciemne tło, a **kolor oznacza status**, nie dekorację:
+**[Zobacz podgląd na żywo](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/)**:
+wersja w przeglądarce z przykładowymi danymi i prawdziwymi aktualnościami ze
+strony szkoły.
 
-| Kolor | Status |
-|------|--------|
+![Ekran gazetki: aktualność ze strony szkoły na całą szerokość, na dole pasek z czasem do dzwonka, numerkiem, pogodą i godziną](docs/screenshots/ekran.jpg)
+
+## Jak to wygląda
+
+Ekran ma dwie części, czytelne z 5 do 10 metrów:
+
+- **Plakat** na całą szerokość: jeden komunikat naraz, zmiana co 11 s
+  (do ustawienia). Każdy rodzaj panelu ma własny kolor i własny wzór
+  w tle (rozeta podhalańska, warstwice, Gorce nocą, haft krzyżykowy), więc
+  nawet bez zdjęcia ekran nie jest pusty. Aktualności ze strony szkoły idą
+  co drugi slajd, między nimi na zmianę pozostałe panele.
+- **Pasek** na dole, zawsze widoczny i spokojny: ile zostało do dzwonka,
+  co dalej, szczęśliwy numerek, pogoda, data i godzina. Kolor stanu jest
+  tylko tu, w cyfrach timera i w linii postępu nad paskiem:
+
+| Kolor | Stan |
+|------|------|
 | 🟢 zielony | lekcja trwa |
-| 🟠 bursztyn | przerwa zwykła |
+| 🟠 bursztyn | przerwa |
 | 🟣 fiolet | długa przerwa |
-| 🔴 czerwony | alarm / pilne ogłoszenie |
-| 🔵 niebieski | dzień wolny / weekend / święto |
+| 🔵 niebieski | rano, po lekcjach, dzień wolny |
+| 🔴 czerwony | pilne ogłoszenie (cały ekran) |
+
+Nocą (domyślnie od 19:00 do 7:00) ekran przygasa: mniej światła na pustym
+korytarzu i mniejsze ryzyko wypalenia matrycy.
+
+### Ruch
+
+<img src="docs/screenshots/ruch.gif" width="100%" alt="Przejścia między slajdami: kurtyna z kolorową krawędzią, słowa tytułu wysuwają się spod maski, wiersze kalendarza wjeżdżają po kolei, liczba dni kręci się jak w liczniku">
+
+Nowy slajd wjeżdża kurtyną z kolorową krawędzią, słowa tytułu wysuwają się
+spod maski jedno po drugim, a liczba dni w odliczaniu kręci się jak stary
+licznik. Tło żyje powoli (zdjęcia lekko się przybliżają, pada śnieg, wzory
+dryfują), żeby nie męczyło oczu. Gdy w systemie jest włączone „ogranicz ruch”,
+animacje się wyłączają. Wszystko to czysty CSS (`src/styles/motion.css`).
+
+### Panele
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/ogloszenie.png" alt="Ogłoszenie: duży tytuł na żółtym tle z rozetą podhalańską"><br><b>Ogłoszenie</b><br>Z panelu admina. Pierwsza linia to tytuł, reszta to opis.</td>
+<td width="50%"><img src="docs/screenshots/kalendarz.jpg" alt="Kalendarz szkolny: pięć najbliższych terminów z liczbą dni"><br><b>Kalendarz</b><br>Pięć najbliższych terminów: wydarzenia, święta i okresy wolne.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/odliczanie.png" alt="Odliczanie: 21 dni i przerwa świąteczna, Gorce nocą i śnieg"><br><b>Odliczanie</b><br>Do najbliższego ważnego terminu, a pod spodem dwa kolejne.</td>
+<td><img src="docs/screenshots/slowo.png" alt="Słowo dnia na czerwonym tle z haftem"><br><b>Słowo dnia</b><br>Litery wskakują po kolei, pod spodem definicja.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/ciekawostka.jpg" alt="Ciekawostka na zdjęciu Parku Zdrojowego"><br><b>Ciekawostka</b><br>Na zdjęciu okolicy, z podpisem autora zdjęcia.</td>
+<td><img src="docs/screenshots/anagram.png" alt="Anagram: płytki z literami, połowa hasła już odkryta"><br><b>Anagram</b><br>Płytki odkrywają hasło litera po literze, jest podpowiedź.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/qr.png" alt="Kod QR do strony szkoły"><br><b>Kod QR</b><br>Dowolny link z panelu admina, do zeskanowania telefonem.</td>
+<td><img src="docs/screenshots/alarm.png" alt="Pilne ogłoszenie: czerwony ekran z pasami i napisem Pilne"><br><b>Pilne</b><br>Ogłoszenie z flagą „pilne” zasłania cały ekran.</td>
+</tr>
+</table>
+
+Są jeszcze **zdjęcia z okolicy** (Rabka-Zdrój i Gorce albo zdjęcia wgrane
+w panelu) i **urodziny** („Sto lat!”, gdy ktoś ma urodziny dziś albo
+w ciągu 3 dni).
+
+## Podgląd w przeglądarce (GitHub Pages)
+
+[reimaginedpixel.github.io/GorkaGazetkaElektroniczna](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/)
+to ten sam ekran bez Electrona. Dane podstawia `src/demo/demo.ts`: przykładowy
+config z terminami z kalendarza szkoły na rok 2026/27 i aktualności pobierane
+na żywo z WordPressa szkoły. Bez sieci pokazuje dwa przykładowe wpisy na
+zdjęciach z Wikimedia Commons. W prawym górnym rogu są przyciski scen.
+
+Parametry adresu:
+
+| Parametr | Co robi |
+|------|------|
+| `scena` | pora dnia: `lekcja`, `przerwa`, `dluga-przerwa`, `rano`, `po-lekcjach`, `alarm` |
+| `panel` | tylko jeden rodzaj panelu: `news`, `ogloszenie`, `kalendarz`, `odliczanie`, `slowo`, `ciekawostka`, `okolica`, `anagram`, `qr` |
+| `offline` | bez pobierania aktualności (przykładowe wpisy) |
+| `clean` | bez przycisków demo (do zrzutów ekranu) |
+
+Na przykład [`?scena=przerwa&panel=odliczanie`](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/?scena=przerwa&panel=odliczanie).
+
+Lokalnie:
+
+```bash
+npm run build:web        # build do dist-web/
+npm run preview:web      # serwer z podglądem
+```
+
+Strona publikuje się sama po każdym pushu na `main`
+(`.github/workflows/pages.yml`: testy, build, publikacja). Jednorazowo trzeba
+włączyć Pages: **Settings → Pages → Source: GitHub Actions**.
+
+## Aktualności ze strony szkoły
+
+- Źródło: WordPress REST API strony
+  [lo2rabka.nowotarski.edu.pl](https://lo2rabka.nowotarski.edu.pl/)
+  (wpisy razem ze zdjęciem wyróżniającym). Bez scrapowania HTML.
+- Pobieranie przy starcie aplikacji i codziennie o **6:00**.
+- Cache w `userData/news.json`, zdjęcia zapisywane lokalnie w `uploads/news`,
+  więc bez internetu ekran dalej pokazuje ostatnie wpisy.
+- Na slajdzie: tytuł, krótki wstęp złożony z pełnych zdań, zdjęcie i kod QR
+  do całego artykułu. Naraz najwyżej 4 najnowsze wpisy.
+- API panelu (po zalogowaniu): `GET /api/news` (stan i wpisy),
+  `POST /api/news/sync` (pobierz teraz).
 
 ## Stack
 
-- **Electron** (kiosk, frame:false, fullscreen, alwaysOnTop, autostart)
-- **React + Vite + TypeScript**, **Tailwind**, **framer-motion**
-- Lokalny serwer **Express** w procesie main — panel admina po LAN
+- **Electron** (kiosk, bez ramki, fullscreen, alwaysOnTop, autostart)
+- **React 18 + Vite + TypeScript**, animacje w czystym CSS (Tailwind tylko
+  jako reset bazowy)
+- Font **Schibsted Grotesk** w paczce (fontsource), bo kiosk musi działać bez
+  internetu, a CSP blokuje zewnętrzne fonty
+- Lokalny serwer **Express** w procesie main: panel admina po LAN
 - Dane w pliku **JSON** (`config.json` w `app.getPath('userData')`), sekrety w `.env`
 - Pogoda: **Open-Meteo** (bez klucza API)
 - Testy: **Vitest**
@@ -39,11 +138,11 @@ automatycznie na podstawie `config.example.json` w katalogu `userData`.
 
 ## Konfiguracja sekretów (`.env`)
 
-Skopiuj `.env.example` → `.env` (plik jest w `.gitignore`, **nigdy** nie trafia
-do repo) i uzupełnij:
+Skopiuj `.env.example` do `.env` (plik jest w `.gitignore`, **nigdy** nie
+trafia do repo) i uzupełnij:
 
 ```env
-ADMIN_PASSWORD_HASH=    # hash bcrypt — wygeneruj: npm run hash-password
+ADMIN_PASSWORD_HASH=    # hash bcrypt, wygeneruj: npm run hash-password
 SESSION_SECRET=         # losowy sekret do podpisu sesji
 ADMIN_PORT=8137
 ADMIN_HOST=0.0.0.0      # 127.0.0.1 = tylko ten komputer
@@ -64,7 +163,8 @@ npm run hash-password
 
 ## Panel administratora (dostęp po LAN)
 
-Proces main uruchamia serwer Express. Wejdź z telefonu/laptopa w sieci szkolnej:
+Proces main uruchamia serwer Express. Wejdź z telefonu albo laptopa w sieci
+szkolnej:
 
 ```
 http://<IP-kiosku>:8137
@@ -73,58 +173,61 @@ http://<IP-kiosku>:8137
 Adresy LAN są też wypisywane w konsoli przy starcie i widoczne w panelu
 (zakładka *Bezpieczeństwo*).
 
-W panelu edytujesz na żywo (po zapisie ekran reaguje natychmiast — `fs.watch`):
-dzwonki/plan per dzień, ogłoszenia (flaga **„pilne”** → czerwony alarm na cały
-ekran), zdjęcia (z uploadem), urodziny, wydarzenia, ważne daty (koniec roku /
-ferie / matura), szczęśliwy numerek, lokalizację pogody, hasło oraz **toggle
-widoczności** każdego kafla i elementu paska.
+W panelu edytujesz na żywo (po zapisie ekran reaguje od razu, `fs.watch`):
+dzwonki i plan na każdy dzień, ogłoszenia (flaga **„pilne”** daje czerwony
+alarm na cały ekran), zdjęcia (z uploadem), urodziny, wydarzenia, ważne daty
+(koniec roku, ferie, matura), szczęśliwy numerek, lokalizację pogody, hasło
+oraz widoczność każdego rodzaju panelu i elementu paska.
 
-### ⚠️ Bezpieczeństwo panelu — przeczytaj
+### ⚠️ Bezpieczeństwo panelu: przeczytaj
 
 - Logowanie hasłem (**bcrypt**), sesja w podpisanym cookie z wygasaniem,
   **rate-limit** na logowanie (ochrona przed brute-force).
-- **Ruch po HTTP w LAN jest NIEszyfrowany.** Używaj **silnego hasła** i —
-  jeśli to możliwe — postaw przed panelem reverse-proxy z **self-signed HTTPS**.
+- **Ruch po HTTP w LAN jest NIEszyfrowany.** Używaj **silnego hasła** i, jeśli
+  to możliwe, postaw przed panelem reverse-proxy z **self-signed HTTPS**.
 - **Nie wystawiaj panelu na publiczny internet.** Ma działać tylko w sieci
   szkolnej. Ogranicz dostęp ustawiając `ADMIN_HOST=127.0.0.1`, jeśli admin
   pracuje z tego samego komputera.
-- Hasło można zmienić w panelu — nowy hash bcrypt zapisuje się do `.env`.
+- Hasło można zmienić w panelu, nowy hash bcrypt zapisuje się do `.env`.
 
-## Plan lekcji / dzwonki
+## Plan lekcji i dzwonki
 
-Szkoła ma **nieregularny** plan dzwonków — logika **nie** generuje go sztywno
-regułą. **Źródłem prawdy jest edytowalna lista dzwonków w panelu admina**
-(per dzień tygodnia). Aplikacja czyta kolejne pary lekcja/przerwa z listy:
+Szkoła ma **nieregularny** plan dzwonków, więc logika **nie** generuje go
+sztywną regułą. **Źródłem prawdy jest edytowalna lista dzwonków w panelu
+admina** (osobno na każdy dzień tygodnia). Aplikacja czyta kolejne pary
+lekcja/przerwa z listy:
 
 - przerwy są **liczone z luk** między końcem jednej a startem kolejnej lekcji,
-- przerwa o długości `>= longBreakMinutes` (domyślnie 15 min) jest traktowana
-  jako **długa przerwa** (osobny, ciekawszy widok),
+- przerwa o długości `>= longBreakMinutes` (domyślnie 15 min) to **długa
+  przerwa**,
 - nazwy przedmiotów to osobny, opcjonalny plan (`lessonNames`); bez nich
-  pokazywane jest „Lekcja N”.
+  na pasku jest „Lekcja N”.
 
-Domyślny plan dzwonków (poniedziałek–piątek; L9 14:55–15:40 domyślnie
-wyłączona) jest w `config.example.json` i w `lib/schedule.ts` — realny plan
+Domyślny plan dzwonków (poniedziałek do piątku, L9 14:55-15:40 domyślnie
+wyłączona) jest w `config.example.json` i w `lib/schedule.ts`; realny plan
 szkoły wpisuje się w panelu admina.
 
 Okresy wolne (`freePeriods`, np. ferie czy przerwa świąteczna) ustawione
-w panelu admina automatycznie przełączają ekran w tryb dnia wolnego.
+w panelu automatycznie przełączają ekran w tryb dnia wolnego, a na plakacie
+pojawiają się w kalendarzu i w odliczaniu.
 
-Obsługiwane stany (z testami jednostkowymi na każdy + edge cases): lekcja trwa,
-przerwa zwykła, długa przerwa, przed 1. lekcją, po lekcjach, weekend / święto /
-dzień wolny. Stan liczony jest z czasu lokalnego — nie wymaga odświeżania.
+Obsługiwane stany (z testami jednostkowymi na każdy i na przypadki brzegowe):
+lekcja trwa, przerwa, długa przerwa, przed 1. lekcją, po lekcjach, weekend,
+święto, dzień wolny. Stan liczony jest z czasu lokalnego, bez odświeżania.
 
 ## Szczęśliwy numerek
 
 Wpisywany **ręcznie** w panelu admina (Librus nie udostępnia oficjalnego,
-publicznego API — automatyczne pobieranie celowo nie jest częścią aplikacji).
+publicznego API, więc automatyczne pobieranie celowo nie jest częścią
+aplikacji).
 
 ## Wbudowane zdjęcia okolicy (`public/photos`)
 
-Aplikacja ma wbudowany zestaw zdjęć Rabki-Zdroju i Gorców (pokazywane w feedzie
-obok zdjęć wgranych w panelu admina; lista w `src/feed/gorkaPhotos.ts`).
-Wszystkie pochodzą z **Wikimedia Commons** na wolnych licencjach **CC BY /
-CC BY-SA** — atrybucja autora jest wyświetlana na kaflu (wymóg licencji),
-a pełne źródła są w `public/photos/CREDITS.json`:
+Aplikacja ma wbudowany zestaw zdjęć Rabki-Zdroju i Gorców (pokazywane obok
+zdjęć wgranych w panelu admina; lista w `src/feed/gorkaPhotos.ts`). Wszystkie
+pochodzą z **Wikimedia Commons** na wolnych licencjach **CC BY / CC BY-SA**.
+Autor jest podpisany na slajdzie (wymóg licencji), a pełne źródła są
+w `public/photos/CREDITS.json`:
 
 | Plik | Autor | Licencja |
 |------|-------|----------|
@@ -135,20 +238,26 @@ a pełne źródła są w `public/photos/CREDITS.json`:
 | `hala-turbacz.jpg` | Jakub Hałun | CC BY 4.0 |
 | `turbacz-zima.jpg` | Jakub Hałun | CC BY-SA 4.0 |
 
+Zrzuty ekranu w tym README zrobiono w trybie `?offline` właśnie na tych
+zdjęciach, bez zdjęć uczniów.
+
 ## Pogoda
 
-Open-Meteo (bez klucza), domyślnie Rabka-Zdrój (lat/lon w configu). Odświeżanie
-co 15 min, cache w `localStorage`, przy braku sieci pokazywana jest ostatnia
-znana wartość. Atrybucja „Open-Meteo” jest wymagana licencją CC BY 4.0 i jest
-pokazywana w pasku.
+Open-Meteo (bez klucza), domyślnie Rabka-Zdrój (lat/lon w configu).
+Odświeżanie co 15 min, cache w `localStorage`, przy braku sieci pokazywana
+jest ostatnia znana wartość. Atrybucja „Open-Meteo” jest wymagana licencją
+CC BY 4.0 i jest na pasku.
 
-## Kiosk / niezawodność
+## Kiosk i niezawodność
 
 - `kiosk: true`, bez ramki, fullscreen, alwaysOnTop, autostart z systemem
   (`setLoginItemSettings`, tylko w wersji spakowanej).
 - **Wyjście z kiosku:** `Ctrl/Cmd + Shift + Q`.
-- Global error boundary — błąd jednego kafla nie wywala całego ekranu.
-- Aplikacja nie crashuje przy błędach sieci (pogoda ma fallback offline).
+- Ekran ma stałe 1920×1080 i skaluje się do każdego monitora.
+- Każdy panel ma własny error boundary: błąd jednego slajdu nie wywala ekranu.
+- Na raz w pamięci są najwyżej dwa slajdy (bieżący i poprzedni w trakcie
+  przejścia), więc aplikacja nie puchnie po tygodniach pracy.
+- Błędy sieci nie crashują aplikacji (pogoda i aktualności mają cache offline).
 
 ## Budowanie wersji produkcyjnej
 
@@ -162,7 +271,7 @@ npm run dist:mac         # dmg
 ## Testy i jakość
 
 ```bash
-npm test                 # testy jednostkowe (schedule, format, serwer admina)
+npm test                 # testy jednostkowe (dzwonki, panele, aktualności, serwer admina)
 npm run typecheck        # TypeScript (node + web)
 ```
 
@@ -172,16 +281,31 @@ npm run typecheck        # TypeScript (node + web)
 `*.local`, **`config.json`** (dane realne!), **`/uploads`**, `*.log`, `.DS_Store`.
 
 - **Realny `config.json` i `.env` NIGDY nie trafiają do repo.** W repo są tylko
-  `config.example.json` i `.env.example` z pustymi/przykładowymi wartościami.
+  `config.example.json` i `.env.example` z pustymi lub przykładowymi wartościami.
 - Żadnych sekretów, adresów IP ani danych uczniów w kodzie.
 
 ## Struktura projektu
 
 ```
-/electron      main.ts (kiosk) · preload.ts · server.ts (Express admin) · adminPage.ts
-/src           App.tsx · /views (Lesson/Break/LongBreak/Welcome/AfterSchool/DayOff)
-               /feed (StoryRotator + kafle) · /components · /hooks · /util
-/lib           schedule.ts (+testy) · weather.ts · config.ts · format.ts · types.ts
-/scripts       hash-password.mjs
-config.example.json · .env.example · .gitignore
+/electron      main.ts (kiosk) · preload.ts · server.ts (panel admina, Express)
+               adminPage.ts · newsSync.ts (aktualności ze strony szkoły)
+/src           App.tsx · main.tsx
+  /screen      Canvas (1920×1080) · PosterStage (slajdy i przejścia) · panels.tsx
+               Rail (pasek) · AlarmOverlay · parts · theme (kolory paneli)
+  /styles      motion.css (wszystkie animacje gg-*)
+  /assets      patterns/*.svg (rozeta, warstwice, Gorce, haft, kratka, śnieg, pasy)
+  /demo        demo.ts (dane do podglądu w przeglądarce) · DemoBar.tsx
+  /hooks       useConfig · useNews · useNow · useWeather · useAdminBase
+  /feed        gorkaPhotos.ts (zdjęcia okolicy) · assets.ts
+/lib           schedule.ts · panels.ts (co i w jakiej kolejności pokazać)
+               schoolNews.ts · weather.ts · config.ts · defaults.ts · format.ts · types.ts
+/docs          screenshots/ (zrzuty do README)
+/scripts       dev.mjs · hash-password.mjs
+.github        workflows/node.js.yml (build Electrona) · workflows/pages.yml (podgląd)
 ```
+
+## Na później
+
+Instagram i TikTok szkoły są w projekcie graficznym, ale nie w aplikacji.
+Oficjalne API Instagrama wymaga konta firmowego i logowania po stronie szkoły,
+a nieoficjalnego pobierania nie robimy.
