@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────
-// electron/newsSync.ts — codzienne pobieranie aktualności ze strony szkoły.
+// electron/newsSync.ts: codzienne pobieranie aktualności ze strony szkoły.
 //
 //  - przy starcie: od razu pokazuje ostatni cache (działa bez internetu),
 //    potem próbuje pobrać świeże wpisy,
@@ -93,7 +93,7 @@ export function createNewsSync(opts: NewsSyncOptions): NewsSync {
     const wanted = new Set(keep.map((i) => i.localImage?.split('/').pop()).filter(Boolean));
     for (const f of readdirSync(opts.imagesDir)) {
       if (!wanted.has(f)) {
-        try { unlinkSync(path.join(opts.imagesDir, f)); } catch { /* plik w użyciu — spróbujemy jutro */ }
+        try { unlinkSync(path.join(opts.imagesDir, f)); } catch { /* plik w użyciu, spróbujemy jutro */ }
       }
     }
   }

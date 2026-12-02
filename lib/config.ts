@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { DEFAULT_CONFIG } from './defaults';
 import { DEFAULT_SCHEDULE } from './schedule';
 import type {
   Announcement,
@@ -20,44 +21,9 @@ import type {
   SchoolEvent,
 } from './types';
 
-export const DEFAULT_CONFIG: AppConfig = {
-  school: { name: 'Szkoła', shortName: 'Gazetka Górka' },
-  location: { label: 'Rabka-Zdrój', latitude: 49.61, longitude: 19.96, timezone: 'Europe/Warsaw' },
-  longBreakMinutes: 15,
-  schedule: DEFAULT_SCHEDULE,
-  lessonNames: {},
-  holidays: [],
-  daysOff: [],
-  freePeriods: [],
-  importantDates: {},
-  luckyNumber: null,
-  announcements: [],
-  photos: [],
-  birthdays: [],
-  events: [],
-  qrCodes: [],
-  wordOfDay: null,
-  facts: [],
-  anagrams: [],
-  theme: { auto: true, mode: 'dark', darkAfterHour: 19, lightAfterHour: 7 },
-  story: { intervalSeconds: 11 },
-  tiles: {
-    photos: true,
-    wordOfDay: true,
-    fact: true,
-    qr: true,
-    birthdays: true,
-    events: true,
-    counters: true,
-    anagram: true,
-  },
-  statusBar: {
-    showWeather: true,
-    showLuckyNumber: true,
-    showDaysToYearEnd: true,
-    showMarquee: true,
-  },
-};
+// Domyślny config jest w osobnym module bez node:fs, żeby mógł go użyć też renderer
+// (podgląd demo w przeglądarce). Tu tylko re-eksport dla dotychczasowych importów.
+export { DEFAULT_CONFIG };
 
 // ── Drobne, defensywne konwertery ───────────────────────────────────────────
 function isObj(v: unknown): v is Record<string, unknown> {

@@ -37,7 +37,7 @@ export interface AdminServerOptions {
   setPasswordHash: (hash: string) => void;
   getConfig: () => AppConfig;
   onConfigSaved: (config: AppConfig) => void;
-  /** Aktualności ze strony szkoły (opcjonalnie — testy serwera działają bez). */
+  /** Aktualności ze strony szkoły (opcjonalnie, testy serwera działają bez). */
   news?: { getState: () => unknown; syncNow: () => Promise<unknown> } | null;
 }
 

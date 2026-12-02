@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────
-// lib/schoolNews.ts — aktualności ze strony szkoły (lo2rabka.nowotarski.edu.pl).
+// lib/schoolNews.ts: aktualności ze strony szkoły (lo2rabka.nowotarski.edu.pl).
 //
 // Strona stoi na WordPressie, więc NIE scrapujemy HTML-a: korzystamy z jego
 // publicznego REST API (/wp-json/wp/v2/posts). To ten sam JSON, z którego
-// korzysta sama strona — stabilny, bez klucza, odporny na zmiany motywu.
+// korzysta sama strona: stabilny, bez klucza, odporny na zmiany motywu.
 // Tu są tylko czyste funkcje (łatwe do testów); harmonogram i cache są
 // w electron/newsSync.ts.
 // ─────────────────────────────────────────────────────────────────────────
@@ -23,8 +23,10 @@ export interface SchoolNewsItem {
   imageUrl?: string;
   /** Lokalna kopia zdjęcia, np. "/uploads/news/22074.jpg" (ustawia newsSync). */
   localImage?: string;
-  /** Wpis bez tekstu (np. sam plakat) — domyślnie nie pokazujemy go na ekranie. */
+  /** Wpis bez tekstu (np. sam plakat), domyślnie nie pokazujemy go na ekranie. */
   imageOnly: boolean;
+  /** Podpis autora zdjęcia, gdy licencja go wymaga (np. przykładowe wpisy w demo). */
+  credit?: string;
 }
 
 /** Stan pobierania aktualności (wspólny dla main, preload i renderera). */
@@ -105,7 +107,7 @@ export function splitSentences(text: string): string[] {
 
 /**
  * Skraca tekst do pełnych zdań mieszczących się w `max` znakach.
- * Zajawki z WordPressa kończą się urwanym zdaniem i "[…]" — ten urwany
+ * Zajawki z WordPressa kończą się urwanym zdaniem i "[…]", a ten urwany
  * kawałek odrzucamy, żeby na ekranie nie wisiało pół zdania.
  */
 export function shortExcerpt(text: string, max = 180): string {
@@ -126,7 +128,7 @@ export function shortExcerpt(text: string, max = 180): string {
     out = next;
   }
   if (out) return out;
-  // Pierwsze zdanie za długie — utnij na granicy słowa.
+  // Pierwsze zdanie za długie: utnij na granicy słowa.
   const cut = clean.slice(0, max - 1);
   const sp = cut.lastIndexOf(' ');
   return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[,;:–-]\s*$/, '')}…`;
@@ -139,7 +141,7 @@ interface WpSize {
 
 /**
  * Wybiera rozmiar zdjęcia: najmniejszy o szerokości >= minWidth
- * (ekran 1920 px, zdjęcie zajmuje ~1040 px), a jeśli takiego nie ma — największy.
+ * (ekran 1920 px, zdjęcie zajmuje ~1040 px), a jeśli takiego nie ma, największy.
  */
 export function pickImage(media: unknown, minWidth = 1280): string | undefined {
   if (!media || typeof media !== 'object') return undefined;
@@ -189,7 +191,7 @@ export function parsePosts(json: unknown): SchoolNewsItem[] {
   return items.sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** Pobiera najnowsze wpisy. Rzuca przy błędzie — wołający trzyma się cache. */
+/** Pobiera najnowsze wpisy. Rzuca przy błędzie, wołający trzyma się cache. */
 export async function fetchSchoolNews(
   base: string = SCHOOL_WP_BASE,
   perPage = 8,
