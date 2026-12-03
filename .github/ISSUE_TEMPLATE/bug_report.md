@@ -30,3 +30,4 @@ labels: bug
 
 **Zrzut ekranu albo log z konsoli**
 
+<!-- Przeciągnij tu obrazek albo wklej log z konsoli. -->
