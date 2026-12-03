@@ -43,6 +43,8 @@ let tlsCertDer: Buffer | null = null;
 /** Konfiguracja TLS jest zepsuta: nie startujemy panelu po cichu na HTTP. */
 let tlsBroken = false;
 
+const LOOPBACK_CIDRS = ['127.0.0.0/8', '::1/128'];
+
 function listFromEnv(name: string): string[] {
   return (process.env[name] ?? '')
     .split(',')
@@ -95,11 +97,13 @@ function initPaths(): void {
   const cidrs = listFromEnv('ADMIN_ALLOWED_CIDRS');
   try {
     if (cidrs.length) buildAllowList(cidrs);
-    allowedCidrs = cidrs.length ? cidrs : DEFAULT_ALLOWED_CIDRS;
+    // Loopback jest zawsze dozwolony: okno kiosku samo ładuje wgrane zdjęcia
+    // z localhost:<port>, więc lista bez 127.0.0.1 zepsułaby kafel ze zdjęciami.
+    allowedCidrs = cidrs.length ? [...cidrs, ...LOOPBACK_CIDRS] : DEFAULT_ALLOWED_CIDRS;
   } catch (err) {
     // Fail closed: przy literówce w liście panel jest dostępny tylko z tego komputera.
     console.error('[main]', (err as Error).message, '- panel dostępny tylko lokalnie.');
-    allowedCidrs = ['127.0.0.0/8', '::1/128'];
+    allowedCidrs = LOOPBACK_CIDRS;
   }
 
   const certPath = process.env.ADMIN_TLS_CERT;

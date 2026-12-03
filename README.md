@@ -188,7 +188,7 @@ Zmienne w `.env` (wzór z komentarzami: [`.env.example`](.env.example)):
 | `SESSION_SECRET` | losowy przy starcie | min. 32 znaki; bez niego sesje znikają po restarcie |
 | `ADMIN_PORT` | `8137` | port panelu |
 | `ADMIN_HOST` | `0.0.0.0` | `127.0.0.1` ogranicza panel do tego komputera |
-| `ADMIN_ALLOWED_CIDRS` | sieci prywatne | z jakich sieci wolno wejść, np. `10.20.0.0/16` |
+| `ADMIN_ALLOWED_CIDRS` | sieci prywatne | z jakich sieci wolno wejść, np. `10.20.0.0/16` (localhost działa zawsze) |
 | `ADMIN_HOSTNAMES` | brak | dodatkowe nazwy DNS kiosku; inne nazwy hosta są odrzucane |
 | `ADMIN_TLS_CERT`, `ADMIN_TLS_KEY` | brak | ścieżki do PEM; gdy są oba, panel działa tylko po HTTPS |
 
