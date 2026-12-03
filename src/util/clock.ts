@@ -2,6 +2,10 @@
  * Zegar aplikacji. W kiosku to zwykły czas systemowy (przesunięcie 0).
  * Podgląd w przeglądarce (GitHub Pages) może przesunąć zegar, żeby pokazać
  * lekcję, przerwę albo weekend o dowolnej porze dnia.
+ *
+ * Zasada dla całego src/: "teraz" bierz wyłącznie z clockNow() albo z hooka
+ * useNow(), nigdy z new Date() ani Date.now(). Inaczej taki komponent nie
+ * przesunie się razem z zegarem i przyciski w podglądzie przestaną działać.
  */
 let offsetMs = 0;
 const listeners = new Set<() => void>();

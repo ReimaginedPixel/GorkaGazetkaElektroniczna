@@ -1,6 +1,34 @@
 // Statyczna strona panelu administratora (SPA, vanilla JS) serwowana przez Express.
 // Trzymana jako string, aby uniknąć problemów ze ścieżkami w spakowanej aplikacji.
 // Cały ruch idzie do /api/* (patrz server.ts). Strona działa z telefonu/laptopa po LAN.
+//
+// Jak działa skrypt w środku (czytaj, zanim coś w nim zmienisz):
+//
+// - Model danych: jedna globalna zmienna `cfg` (cały AppConfig z GET /api/config).
+//   Formularze modyfikują ją w miejscu; nic nie jest wysyłane po każdej zmianie.
+//   Dopiero „Zapisz wszystko” (save()) wysyła CAŁY `cfg` w POST /api/config, a
+//   serwer odsyła wersję po normalizacji (lib/config.ts), która zastępuje `cfg`.
+// - Zakładki (build*()) są budowane od zera przy każdym przełączeniu i po
+//   zmianach list (renderActive()), więc stan żyje tylko w `cfg`, nie w DOM.
+// - Konwencje atrybutów:
+//     data-bind="a.b.c"   pole proste; wireGlobalBind() zapisuje wartość pod
+//                         tą ścieżką w `cfg` (setPath) przy zdarzeniu input/change.
+//     data-bool="1"       checkbox, zapisuje true/false.
+//     data-num="1"        liczba (puste pole = 0).
+//     luckyNumber         wyjątek: puste pole = null (numerek ukryty), może być
+//                         tekstem, dlatego to pole nie ma data-num.
+//     data-list="klucz"   kontener edytora listy z listEditor(); wewnątrz
+//     data-li="i"         indeks elementu listy,
+//     data-prop="pole"    pole obiektu w elemencie i,
+//     data-str="1"        lista zwykłych stringów (element i to sam tekst),
+//     data-add / data-del dodanie / usunięcie elementu.
+// - „Zastosuj JSON” w zakładce JSON tylko podmienia `cfg` w przeglądarce
+//   (bez zapisu). Trzeba jeszcze kliknąć „Zapisz wszystko”.
+// - Nowe pole configu: dodaj je w lib/types.ts, lib/config.ts (DEFAULT_CONFIG
+//   i normalizeConfig) i tutaj, inaczej normalizacja usunie je przy zapisie.
+// - Skrypt jest dozwolony przez CSP po hashu sha256 liczonym w server.ts z
+//   treści <script>, więc nie dodawaj drugiego bloku <script> ani handlerów
+//   inline w HTML (onclick="..."); podpinaj zdarzenia z poziomu skryptu.
 
 export function adminHtml(): string {
   return `<!doctype html>

@@ -5,7 +5,11 @@ import path from 'node:path';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-// Remove ELECTRON_RUN_AS_NODE so Electron starts as a proper GUI app
+// Opakowanie na electron-vite dla `npm run dev` / `npm run preview`.
+// Niektóre terminale i IDE (np. VS Code uruchamiany z rozszerzeń, inne
+// aplikacje na Electronie) zostawiają w środowisku ELECTRON_RUN_AS_NODE=1.
+// Wtedy Electron startuje jako zwykły Node, bez okna, i `require('electron')`
+// w main zwraca ścieżkę zamiast API. Usuwamy tę zmienną przed startem.
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 

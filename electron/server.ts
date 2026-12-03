@@ -90,6 +90,10 @@ export interface AdminServerOptions {
 }
 
 // ── Podpisany token sesji (HMAC) ────────────────────────────────────────────
+// Format cookie: base64url(JSON {exp, sid}) + "." + HMAC-SHA256. Serwer nie
+// trzyma listy sesji, tylko sprawdza podpis i termin. Klucz HMAC zawiera hash
+// hasła (sessionKey() niżej), więc zmiana hasła unieważnia wszystkie tokeny,
+// a wylogowanie dopisuje sid do listy revokedSids (w pamięci, do restartu).
 interface SessionPayload {
   exp: number;
   sid: string;
@@ -237,7 +241,12 @@ export function getLanUrls(port: number, protocol: 'http' | 'https' = 'http'): s
   return urls;
 }
 
-/** Wstawia/aktualizuje klucz w pliku .env, zachowując pozostałe linie. */
+/**
+ * Wstawia/aktualizuje klucz w pliku .env, zachowując pozostałe linie.
+ * Używane przy zmianie hasła z panelu (envPath wybiera main.ts, patrz
+ * .env.example). Prosty parser: szuka linii zaczynającej się od `KLUCZ=`,
+ * więc wpisy w stylu `export KLUCZ=` albo z wcięciem nie zostaną znalezione.
+ */
 function upsertEnv(envPath: string, key: string, value: string): void {
   let lines: string[] = [];
   if (existsSync(envPath)) {
@@ -331,7 +340,10 @@ export function createAdminServer(opts: AdminServerOptions): {
     next();
   });
 
-  // Upload zdjęć (multer) -> userData/uploads.
+  // Upload zdjęć (multer) -> userData/uploads. Plik dostaje losową nazwę,
+  // a odpowiedź zwraca URL /uploads/<nazwa>, który panel dopisuje do
+  // cfg.photos. Usunięcie zdjęcia w panelu zmienia tylko config: plik zostaje
+  // na dysku (brak sprzątania osieroconych plików).
   if (!existsSync(opts.uploadsDir)) mkdirSync(opts.uploadsDir, { recursive: true });
   const storage = multer.diskStorage({
     destination: (_req, _file, cb) => cb(null, opts.uploadsDir),

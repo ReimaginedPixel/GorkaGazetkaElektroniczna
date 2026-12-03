@@ -1,5 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────
-// electron/main.ts — proces główny: okno kiosk + serwer admina + hot-reload.
+// electron/main.ts: proces główny Electrona. Trzy zadania:
+//  1. okno kiosku (pełny ekran, bez ramki) z rendererem React (src/),
+//  2. serwer panelu admina (electron/server.ts) w tym samym procesie,
+//  3. config.json w userData: wczytanie, obserwacja pliku (fs.watch) i
+//     wysyłanie zmian do renderera przez IPC (hot-reload bez restartu).
+// Renderer rozmawia z tym plikiem tylko przez electron/preload.ts.
 // ─────────────────────────────────────────────────────────────────────────
 
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, session } from 'electron';
@@ -20,7 +25,7 @@ import type { AppConfig } from '../lib/types';
 import { buildAllowList, createAdminServer, DEFAULT_ALLOWED_CIDRS, getLanUrls } from './server';
 
 // ── Ścieżki i .env ──────────────────────────────────────────────────────────
-// Paths are initialized in app.whenReady() to ensure app is ready before calling getPath().
+// Ustawiane w initPaths() (app.whenReady()), bo app.getPath() wcześniej nie działa.
 let configPath = '';
 let uploadsDir = '';
 let envPath = '';
@@ -48,6 +53,20 @@ function listFromEnv(name: string): string[] {
 let passwordHash = process.env.ADMIN_PASSWORD_HASH || '';
 let sessionSecret = process.env.SESSION_SECRET || '';
 
+/**
+ * Ustala ścieżki w userData i wczytuje .env. Musi być wywołane w
+ * app.whenReady(), bo app.getPath() działa dopiero wtedy.
+ *
+ * Kolejność .env: najpierw `.env` z katalogu roboczego (repo przy `npm run dev`),
+ * potem `<userData>/.env` (zainstalowana aplikacja). dotenv nie nadpisuje już
+ * ustawionych zmiennych, więc wygrywa pierwszy plik (a przed nim prawdziwe
+ * zmienne środowiska). envPath, czyli plik, do którego panel zapisze nowy hash
+ * hasła, to plik z katalogu roboczego, jeśli istnieje, inaczej ten z userData.
+ *
+ * Wszystkie ustawienia serwera (ADMIN_*) czytamy dopiero tutaj, po dotenv.
+ * Bez SESSION_SECRET generujemy losowy: panel działa, ale po restarcie
+ * aplikacji wszyscy są wylogowani.
+ */
 function initPaths(): void {
   const userData = app.getPath('userData');
   configPath = path.join(userData, 'config.json');
@@ -61,7 +80,7 @@ function initPaths(): void {
   if (!sessionSecret) {
     sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex');
     if (!process.env.SESSION_SECRET) {
-      console.warn('[main] Brak SESSION_SECRET w .env — używam tymczasowego (sesje wygasną po restarcie).');
+      console.warn('[main] Brak SESSION_SECRET w .env, używam tymczasowego (sesje wygasną po restarcie).');
     }
   }
   passwordHash = process.env.ADMIN_PASSWORD_HASH || passwordHash;
@@ -111,6 +130,13 @@ if (!app.requestSingleInstanceLock()) {
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
 process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 
+/**
+ * Przy pierwszym uruchomieniu tworzy config.json w userData. Szuka
+ * config.example.json kolejno: w resources spakowanej aplikacji
+ * (extraResources w package.json), w katalogu roboczym, obok out/ (dev).
+ * Gdy żadnego nie ma, zapisuje DEFAULT_CONFIG z lib/config.ts.
+ * Istniejącego config.json nigdy nie nadpisuje.
+ */
 function ensureConfigExists(): void {
   if (existsSync(configPath)) return;
   const candidates = [
@@ -197,7 +223,7 @@ function createWindow(): void {
 }
 
 function setupSecurity(): void {
-  // Odmawiaj wszystkich uprawnień (kamera, mikrofon itp.) — to tylko wyświetlacz.
+  // Odmawiaj wszystkich uprawnień (kamera, mikrofon itp.): to tylko wyświetlacz.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 }
 
@@ -211,7 +237,9 @@ app.whenReady().then(() => {
   if (!existsSync(uploadsDir)) mkdirSync(uploadsDir, { recursive: true });
   watchConfig();
 
-  // IPC dla renderera.
+  // IPC dla renderera. Kanały odpowiadają funkcjom z electron/preload.ts:
+  // config:get -> getConfig(), admin:info -> getAdminInfo(), a 'config:update'
+  // (broadcastConfig) -> onConfigUpdate().
   ipcMain.handle('config:get', () => currentConfig);
   ipcMain.handle('admin:info', () => ({ port: ADMIN_PORT, protocol: ADMIN_PROTOCOL }));
 
@@ -265,7 +293,9 @@ app.whenReady().then(() => {
       .catch((err) => console.error('[main] Serwer admina nie wystartował:', err));
   }
 
-  // Autostart z systemem (tylko w wersji spakowanej).
+  // Autostart z systemem (tylko w wersji spakowanej). setLoginItemSettings
+  // działa tylko na Windows i macOS; na Linuksie trzeba dodać wpis .desktop
+  // w ~/.config/autostart ręcznie.
   if (app.isPackaged) {
     app.setLoginItemSettings({ openAtLogin: true, openAsHidden: false });
   }
