@@ -32,8 +32,8 @@ npm run build:web        # build do dist-web/
 Workflow `.github/workflows/pages.yml` publikuje podgląd po każdym pushu na
 `main`. Jednorazowo trzeba włączyć Pages: *Settings → Pages → Source: GitHub Actions*.
 
-Propozycja dla nauczycieli (PDF) jest w `docs/propozycja002/`
-(`node docs/propozycja002/build-pdf.cjs` generuje ją od nowa, wymaga Playwright).
+Archiwalna propozycja dla nauczycieli (PDF) jest w `docs/archive/propozycja002/`
+(opis w `docs/archive/README.md`).
 
 ## Stack
 
