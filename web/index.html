@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; frame-src 'self'" />
+    <title>Gazetka Górka: podgląd na żywo</title>
+    <meta name="description" content="Elektroniczna gazetka na szkolny korytarz: plan lekcji, przerwy, ogłoszenia i życie szkoły na jednym ekranie. Podgląd z przykładowymi danymi." />
+    <meta property="og:title" content="Gazetka Górka: podgląd na żywo" />
+    <meta property="og:description" content="Elektroniczna gazetka dla Technikum w Rabce-Zdroju. Zrobiona przez ucznia, za darmo." />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../src/web/shell.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="mark" aria-hidden="true">G</span>
+        <div>
+          <div class="eyebrow">Technikum Górka · Rabka-Zdrój</div>
+          <h1>Gazetka Górka</h1>
+        </div>
+      </div>
+      <span class="live-pill"><span class="dot"></span>Podgląd na żywo</span>
+    </header>
+
+    <p class="lead">
+      Elektroniczna gazetka na szkolny korytarz. Jeden ekran pokazuje, ile zostało do końca lekcji,
+      kiedy jest przerwa, ogłoszenia, urodziny, pogodę i zdjęcia z okolicy.
+      <strong>Poniżej działa prawdziwa aplikacja</strong> z przykładowymi danymi.
+    </p>
+
+    <section class="stage-wrap" id="stage-wrap">
+      <div class="stage" id="stage">
+        <iframe id="screen" src="kiosk.html" title="Ekran Gazetki Górki" width="1920" height="1080"></iframe>
+      </div>
+    </section>
+
+    <section class="controls" aria-label="Sterowanie podglądem">
+      <div class="row">
+        <span class="row-label">Pokaż widok</span>
+        <div class="buttons" id="modes">
+          <button data-mode="live">Na żywo</button>
+          <button data-mode="lesson"><i class="sw" style="--c:#22c55e"></i>Lekcja</button>
+          <button data-mode="break"><i class="sw" style="--c:#f59e0b"></i>Przerwa</button>
+          <button data-mode="longBreak"><i class="sw" style="--c:#a855f7"></i>Długa przerwa</button>
+          <button data-mode="beforeSchool">Przed lekcjami</button>
+          <button data-mode="afterSchool">Po lekcjach</button>
+          <button data-mode="weekend"><i class="sw" style="--c:#3b82f6"></i>Weekend</button>
+          <button data-mode="ferie"><i class="sw" style="--c:#3b82f6"></i>Ferie</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label">Dodatki</span>
+        <div class="buttons">
+          <button id="alarm"><i class="sw" style="--c:#ef4444"></i>Pilny alarm</button>
+          <span class="seg" id="themes">
+            <button data-theme="auto">Motyw auto</button>
+            <button data-theme="dark">Ciemny</button>
+            <button data-theme="light">Jasny</button>
+          </span>
+          <button id="fullscreen">Pełny ekran ⤢</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="cards">
+      <article>
+        <h2>Kolor oznacza status</h2>
+        <p>Zielony to lekcja, bursztynowy przerwa, fioletowy długa przerwa, niebieski dzień wolny, czerwony pilny alarm. Czytelne z 5 do 10 metrów.</p>
+      </article>
+      <article>
+        <h2>Panel z telefonu</h2>
+        <p>Ogłoszenia, dzwonki, szczęśliwy numerek i zdjęcia zmienia się z telefonu w szkolnej sieci, po zalogowaniu hasłem. Ekran odświeża się od razu.</p>
+      </article>
+      <article>
+        <h2>0 zł dla szkoły</h2>
+        <p>Darmowa aplikacja open source. Działa na zwykłym komputerze i telewizorze, także bez internetu. Bez reklam i bez danych uczniów.</p>
+      </article>
+    </section>
+
+    <footer class="foot">
+      <span>Zrobione przez ucznia Technikum Programistycznego, za darmo, dla Górki.</span>
+      <span class="links">
+        <a href="https://gorkaapi.pl/propozycja002">Propozycja (PDF)</a>
+        <a href="https://github.com/ReimaginedPixel/GorkaGazetkaElektroniczna">Kod na GitHubie</a>
+      </span>
+    </footer>
+
+    <script type="module" src="../src/web/shell.ts"></script>
+  </body>
+</html>
