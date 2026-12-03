@@ -16,6 +16,25 @@ kontrast, ciemne tło, a **kolor oznacza status**, nie dekorację:
 | 🔴 czerwony | alarm / pilne ogłoszenie |
 | 🔵 niebieski | dzień wolny / weekend / święto |
 
+## Podgląd w przeglądarce (GitHub Pages)
+
+Ten sam ekran działa też w zwykłej przeglądarce, z przykładowymi danymi i
+przyciskami do przełączania widoków (lekcja, przerwa, długa przerwa, weekend,
+ferie, pilny alarm):
+
+**https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/**
+
+```bash
+npm run dev:web          # podgląd lokalnie
+npm run build:web        # build do dist-web/
+```
+
+Workflow `.github/workflows/pages.yml` publikuje podgląd po każdym pushu na
+`main`. Jednorazowo trzeba włączyć Pages: *Settings → Pages → Source: GitHub Actions*.
+
+Propozycja dla nauczycieli (PDF) jest w `docs/propozycja002/`
+(`node docs/propozycja002/build-pdf.cjs` generuje ją od nowa, wymaga Playwright).
+
 ## Stack
 
 - **Electron** (kiosk, frame:false, fullscreen, alwaysOnTop, autostart)

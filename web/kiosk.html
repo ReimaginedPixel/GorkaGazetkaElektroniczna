@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pl" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.open-meteo.com; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'" />
+    <meta name="robots" content="noindex" />
+    <title>Gazetka Górka: ekran</title>
+    <style>
+      body { cursor: default; }
+    </style>
+  </head>
+  <body class="bg-ink">
+    <div id="root"></div>
+    <script type="module" src="../src/web/kiosk.tsx"></script>
+  </body>
+</html>

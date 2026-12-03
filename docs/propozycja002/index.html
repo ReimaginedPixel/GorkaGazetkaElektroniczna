@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<title>Gazetka Górka: propozycja dla nauczycieli</title>
+<style>
+  @page { size: A4; margin: 0; }
+  :root {
+    --ink: #241651;
+    --ink2: #2d1d66;
+    --text: #1f1d2b;
+    --muted: #5b5870;
+    --green: #1d7f45;
+    --green-bg: #e5f2ea;
+    --beige: #f7f5f0;
+    --line: #e4e2ec;
+    --amber: #f5b53d;
+    --violet: #7c4dff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    font-size: 10.5pt;
+    line-height: 1.5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  .page { width: 210mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .display { font-family: 'Inter Display', 'Inter', sans-serif; }
+  .eyebrow { font-size: 7.5pt; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--green); }
+  svg.i { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+  /* ---------- Okładka ---------- */
+  .cover-top {
+    height: 214mm;
+    background: var(--ink) url('img/cover.jpg') top center / 100% auto no-repeat;
+    color: #fff;
+    position: relative;
+  }
+  .cover-top .inner { position: absolute; left: 18mm; right: 18mm; top: 70mm; }
+  .cover-top .eyebrow { color: var(--amber); }
+  .cover-top h1 { font-size: 46pt; line-height: 0.98; margin: 4mm 0 5mm; font-weight: 800; letter-spacing: -0.02em; }
+  .cover-top p.sub { font-size: 12.5pt; line-height: 1.5; color: rgba(255,255,255,0.86); margin: 0 0 6mm; max-width: 140mm; }
+  .chips { display: flex; gap: 2.5mm; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 2mm; padding: 1.8mm 3.6mm; border-radius: 99px;
+    border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.06); font-size: 8pt; font-weight: 600;
+  }
+  .chip svg { color: var(--amber); }
+  .tv {
+    position: absolute; right: 18mm; bottom: 11mm; width: 100mm;
+    background: #08060f; padding: 2.2mm; border-radius: 3.5mm;
+    box-shadow: 0 10mm 22mm rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.12);
+  }
+  .tv img { display: block; width: 100%; border-radius: 1.6mm; }
+  .tv-cap { position: absolute; left: 18mm; bottom: 13mm; width: 62mm; font-size: 8.5pt; color: rgba(255,255,255,0.72); line-height: 1.5; }
+  .tv-cap b { color: #fff; display: block; font-size: 10pt; margin-bottom: 1mm; }
+
+  .cover-bottom { display: flex; gap: 10mm; padding: 10mm 18mm 0; }
+  .meta { flex: 1; display: grid; grid-template-columns: 30mm 1fr; row-gap: 3.2mm; align-items: center; font-size: 9pt; }
+  .meta .k { display: flex; align-items: center; gap: 2.4mm; color: var(--muted); }
+  .meta .k svg { color: var(--green); }
+  .meta .v { font-weight: 600; color: var(--ink); }
+  .meta .v a { color: var(--violet); text-decoration: none; }
+  .qr-card {
+    width: 52mm; border-radius: 3.5mm; background: var(--ink); color: #fff; padding: 4mm; text-align: center;
+  }
+  .qr-card img { width: 34mm; height: 34mm; border-radius: 2mm; background: #fff; padding: 1.5mm; }
+  .qr-card .t { font-weight: 700; font-size: 10pt; margin-top: 2mm; }
+  .qr-card .s { font-size: 7.5pt; color: rgba(255,255,255,0.7); }
+
+  /* ---------- Strona 2 ---------- */
+  .content { padding: 12mm 18mm 0; }
+  h2 { font-size: 20pt; margin: 1.5mm 0 2mm; color: var(--ink); font-weight: 800; letter-spacing: -0.01em; }
+  .lead { color: var(--muted); margin: 0 0 2mm; font-size: 10.5pt; }
+  .section-label { margin: 4.2mm 0 2.2mm; color: var(--muted); font-size: 7.5pt; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+  .shots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; }
+  .shot { border: 1px solid var(--line); border-radius: 3mm; overflow: hidden; background: #fff; }
+  .shot img { display: block; width: 100%; }
+  .shot .cap { padding: 2.2mm 2.8mm 2.6mm; font-size: 7.8pt; color: var(--muted); line-height: 1.45; }
+  .shot .cap b { color: var(--ink); font-size: 9pt; display: flex; align-items: center; gap: 1.8mm; margin-bottom: 0.4mm; }
+  .dot { width: 2.2mm; height: 2.2mm; border-radius: 50%; display: inline-block; }
+
+  .boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5mm; }
+  .box { border-radius: 3mm; padding: 3.2mm 4.2mm; font-size: 8.7pt; line-height: 1.5; color: #3a3850; }
+  .box.g { background: var(--green-bg); }
+  .box.b { background: var(--beige); }
+  .box h3 { margin: 0 0 1.2mm; font-size: 10.5pt; color: var(--ink); display: flex; align-items: center; gap: 2mm; }
+  .box h3 svg { width: 13px; height: 13px; color: var(--ink); }
+
+  .offer { background: var(--green-bg); border-left: 1.2mm solid var(--green); border-radius: 0 3mm 3mm 0; padding: 3.6mm 5mm; }
+  .offer .big { font-size: 14pt; font-weight: 800; color: var(--ink); margin: 0.3mm 0 2mm; }
+  .offer ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.2mm; font-size: 9pt; }
+  .offer li { display: flex; gap: 2.6mm; align-items: baseline; }
+  .offer li::before { content: ''; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--green); flex: none; transform: translateY(-0.3mm); }
+  .offer li b { color: var(--ink); }
+
+  .contacts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .contact { border: 1px solid var(--line); border-radius: 3mm; padding: 2.6mm 3.6mm; display: flex; align-items: center; gap: 3mm; }
+  .contact .ic { width: 8mm; height: 8mm; border-radius: 2mm; background: var(--green-bg); display: grid; place-items: center; color: var(--ink); }
+  .contact .ic svg { width: 13px; height: 13px; }
+  .contact .n { font-weight: 700; color: var(--ink); font-size: 9.5pt; line-height: 1.3; }
+  .contact .n a { color: inherit; text-decoration: none; }
+  .contact .l { font-size: 7.5pt; color: var(--muted); }
+
+  .bye { text-align: center; margin-top: 4mm; }
+  .bye .h { font-size: 17pt; font-weight: 800; color: var(--violet); }
+  .bye .s { font-size: 8.5pt; color: var(--muted); font-weight: 500; }
+
+  .footer {
+    position: absolute; left: 18mm; right: 18mm; bottom: 8mm; padding-top: 2.4mm; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; font-size: 7.3pt; color: var(--muted);
+  }
+  .footer b { color: var(--ink); }
+  .footer a { color: var(--muted); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- ================= STRONA 1: OKŁADKA ================= -->
+<section class="page">
+  <div class="cover-top">
+    <div class="inner">
+      <div class="eyebrow">Propozycja dla nauczycieli i dyrekcji</div>
+      <h1 class="display">Gazetka<br />Górka</h1>
+      <p class="sub">Elektroniczna gazetka na szkolny korytarz. Zrobiłem ją sam i za darmo dla naszej szkoły. Chciałbym, żeby zawisła w Górce.</p>
+      <div class="chips">
+        <span class="chip"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/><path d="M3 12c0 1.7 4 3 9 3s9-1.3 9-3"/></svg>0 zł dla szkoły</span>
+        <span class="chip"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Panel z telefonu</span>
+        <span class="chip"><svg class="i" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Open source</span>
+      </div>
+    </div>
+
+    <div class="tv-cap"><b>Tak wygląda w trakcie lekcji.</b>Jedna informacja jest największa: ile zostało do dzwonka. Czytelne z drugiego końca korytarza.</div>
+    <div class="tv"><img src="img/lesson.jpg" alt="Ekran gazetki w trakcie lekcji" /></div>
+  </div>
+
+  <div class="cover-bottom">
+    <div class="meta">
+      <div class="k"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>Przygotował</div>
+      <div class="v">Konrad Kukuła, uczeń Technikum Programistycznego</div>
+      <div class="k"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Data</div>
+      <div class="v">grudzień 2026</div>
+      <div class="k"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20"/></svg>Podgląd</div>
+      <div class="v"><a href="https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/">reimaginedpixel.github.io/GorkaGazetkaElektroniczna</a></div>
+      <div class="k"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5"/></svg>Koszt</div>
+      <div class="v">0 zł, aplikację i pomoc przy montażu daję za darmo</div>
+      <div class="k"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Kontakt</div>
+      <div class="v">Discord: reimaginedpixel</div>
+    </div>
+    <a class="qr-card" href="https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/" style="text-decoration:none">
+      <img src="img/qr.png" alt="Kod QR do podglądu" />
+      <div class="t">Zobacz na żywo</div>
+      <div class="s">Zeskanuj telefonem albo kliknij.<br />Działa w każdej przeglądarce.</div>
+    </a>
+  </div>
+</section>
+
+<!-- ================= STRONA 2 ================= -->
+<section class="page">
+  <div class="content">
+    <div class="eyebrow">W skrócie</div>
+    <h2 class="display">O co chodzi</h2>
+    <p class="lead">Telewizor lub monitor na korytarzu, który sam pokazuje, czy trwa lekcja czy przerwa i ile zostało do dzwonka. Między lekcjami wyświetla ogłoszenia, wydarzenia, urodziny, słowo dnia i zdjęcia Rabki. Kolor tła od razu mówi, co się dzieje, a weekendy, święta i ferie są rozpoznawane same.</p>
+
+    <div class="section-label">Co pokazuje ekran</div>
+    <div class="shots">
+      <div class="shot"><img src="img/break.jpg" alt="" /><div class="cap"><b><i class="dot" style="background:#f59e0b"></i>Przerwa</b>Odliczanie do dzwonka i następna lekcja. Niżej przewijają się zdjęcia i ciekawostki.</div></div>
+      <div class="shot"><img src="img/longBreak.jpg" alt="" /><div class="cap"><b><i class="dot" style="background:#a855f7"></i>Długa przerwa</b>Słowo dnia, wydarzenia, urodziny, anagramy i liczniki do ferii i matury.</div></div>
+      <div class="shot"><img src="img/lesson-alarm.jpg" alt="" /><div class="cap"><b><i class="dot" style="background:#ef4444"></i>Pilne ogłoszenie</b>Jedno kliknięcie w panelu i cały ekran robi się czerwony, np. przy odwołanych lekcjach.</div></div>
+    </div>
+
+    <div class="section-label">Co dostaje szkoła</div>
+    <div class="boxes">
+      <div class="box g"><h3><svg class="i" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>Panel z telefonu</h3>Nauczyciel loguje się hasłem w szkolnej sieci i zmienia ogłoszenia, dzwonki, szczęśliwy numerek oraz zdjęcia. Ekran odświeża się od razu.</div>
+      <div class="box b"><h3><svg class="i" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Bezpieczna i prywatna</h3>Hasło jest szyfrowane, panel działa tylko w sieci szkoły. Nie zbiera danych uczniów, nie ma reklam ani kont w zewnętrznych serwisach.</div>
+      <div class="box b"><h3><svg class="i" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></svg>Działa bez internetu</h3>Zegar, plan lekcji i ogłoszenia działają offline. Internet jest potrzebny tylko do pogody. Po włączeniu komputera gazetka startuje sama.</div>
+      <div class="box g"><h3><svg class="i" viewBox="0 0 24 24"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>Otwarty kod</h3>Cały kod jest na GitHubie. Szkoła nie jest od nikogo zależna, a inni uczniowie mogą ją rozwijać, na przykład na lekcjach programowania.</div>
+    </div>
+
+    <div class="section-label">Czego potrzeba</div>
+    <div class="offer">
+      <div style="font-size:9.3pt;color:#3a3850">Od szkoły potrzebne jest tylko miejsce i sprzęt, który często już leży w szkole:</div>
+      <div class="big display">telewizor lub monitor + dowolny komputer</div>
+      <ul>
+        <li><span><b>Sprzęt.</b> Może być stary komputer albo mini PC z Windowsem lub Linuxem, podłączony do telewizora przez HDMI.</span></li>
+        <li><span><b>Miejsce.</b> Korytarz, w którym uczniowie czekają na przerwach, z gniazdkiem i najlepiej z Wi-Fi.</span></li>
+        <li><span><b>Osoba od treści.</b> Nauczyciel albo Samorząd, który raz na jakiś czas wpisze ogłoszenia w panelu.</span></li>
+        <li><span><b>Resztę robię ja.</b> Instalacja, ustawienie planu dzwonków i poprawki. Za darmo.</span></li>
+      </ul>
+    </div>
+
+    <div class="section-label">Kontakt</div>
+    <div class="contacts">
+      <div class="contact"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div><div class="n">reimaginedpixel</div><div class="l">Discord</div></div></div>
+      <div class="contact"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></div><div><div class="n"><a href="https://konradkukula.dev">konradkukula.dev</a></div><div class="l">Portfolio</div></div></div>
+      <div class="contact"><div class="ic"><svg class="i" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><div><div class="n"><a href="https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/">Podgląd na żywo</a></div><div class="l">reimaginedpixel.github.io</div></div></div>
+    </div>
+
+    <div class="bye">
+      <div class="h display">Miłego dnia! ♡</div>
+      <div class="s">Dziękuję za przeczytanie. Chętnie pokażę gazetkę na żywo na przerwie albo odpowiem na Discordzie.</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span><b>Gazetka Górka</b> · propozycja dla nauczycieli</span>
+    <a href="https://gorkaapi.pl/propozycja002">gorkaapi.pl/propozycja002</a>
+  </div>
+</section>
+
+</body>
+</html>
