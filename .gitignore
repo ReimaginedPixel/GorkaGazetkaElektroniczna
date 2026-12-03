@@ -8,9 +8,11 @@ dist-web/
 out/
 /release/
 /out/
-build/
+# build/ celowo NIE jest ignorowany: to domyślny katalog zasobów
+# electron-buildera (np. build/icon.png dla instalatora).
+*.tsbuildinfo
 
-# Sekrety i dane realne — NIGDY w repo!
+# Sekrety i dane realne: NIGDY w repo!
 .env
 .env.local
 .env.*
