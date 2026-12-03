@@ -69,7 +69,7 @@ window.gazetka = {
       listeners.delete(cb);
     };
   },
-  getAdminInfo: async () => ({ port: 8137, urls: [] }),
+  getAdminInfo: async () => ({ port: 8137, protocol: 'http' as const }),
 };
 
 window.addEventListener('message', (e: MessageEvent) => {

@@ -58,7 +58,6 @@ function lessonNames(): LessonNamesMap {
   return out;
 }
 
-export const PREVIEW_URL = 'https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/';
 export const REPO_URL = 'https://github.com/ReimaginedPixel/GorkaGazetkaElektroniczna';
 
 export function buildDemoConfig(today = new Date()): AppConfig {

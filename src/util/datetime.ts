@@ -31,11 +31,6 @@ export function formatClock(d: Date): string {
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-/** "HH:MM" */
-export function formatHM(d: Date): string {
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** Parsuje "YYYY-MM-DD" do lokalnej daty (północ). Null gdy błędne. */
 export function parseISODateLocal(iso: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daysBetween, formatCountdown, minutesCeil, pluralPl, splitDuration } from './format';
+import { daysBetween, formatCountdown, pluralPl, splitDuration } from './format';
 
 describe('formatCountdown', () => {
   it('poniżej godziny -> MM:SS', () => {
@@ -22,15 +22,6 @@ describe('formatCountdown', () => {
 describe('splitDuration', () => {
   it('rozbija ms na h/m/s', () => {
     expect(splitDuration(3661_000)).toEqual({ h: 1, m: 1, s: 1, totalSeconds: 3661 });
-  });
-});
-
-describe('minutesCeil', () => {
-  it('zaokrągla minuty w górę', () => {
-    expect(minutesCeil(0)).toBe(0);
-    expect(minutesCeil(1)).toBe(1);
-    expect(minutesCeil(60_000)).toBe(1);
-    expect(minutesCeil(61_000)).toBe(2);
   });
 });
 

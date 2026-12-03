@@ -13,9 +13,8 @@ const api = {
     return () => ipcRenderer.removeListener('config:update', listener);
   },
 
-  /** Adresy panelu admina (do wyświetlenia na ekranie). */
-  getAdminInfo: (): Promise<{ port: number; urls: string[]; protocol?: 'http' | 'https' }> =>
-    ipcRenderer.invoke('admin:info'),
+  /** Port i protokół panelu admina: renderer ładuje z niego wgrane zdjęcia (/uploads). */
+  getAdminInfo: (): Promise<{ port: number; protocol: 'http' | 'https' }> => ipcRenderer.invoke('admin:info'),
 };
 
 contextBridge.exposeInMainWorld('gazetka', api);

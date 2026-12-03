@@ -1,21 +1,20 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  // web/*.html (podgląd na GitHub Pages) celowo nie jest skanowany: strona
+  // podglądu ma własny CSS (src/web/shell.css). Klasa Tailwinda użyta tylko
+  // w web/kiosk.html (np. bg-ink na <body>) musi więc wystąpić też w src/
+  // albo w index.html, inaczej nie trafi do CSS.
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        // Tło kiosku — bardzo ciemne, wysoki kontrast (digital signage).
+        // Tło kiosku: bardzo ciemne, wysoki kontrast (digital signage).
         ink: '#0A0A0A',
-        'ink-soft': '#141414',
-        'ink-card': '#1C1C1E',
-        // Kolor = STATUS, nie dekoracja.
+        // Kolor = STATUS, nie dekoracja. Kolory pozostałych statusów (lekcja,
+        // przerwa, długa przerwa, dzień wolny) są w src/statusTheme.ts.
         status: {
-          lesson: '#22C55E', // zielony  — lekcja trwa
-          break: '#F59E0B', // bursztyn — przerwa zwykła
-          long: '#A855F7', // fiolet   — długa przerwa
-          alarm: '#EF4444', // czerwony — alarm / pilne
-          off: '#3B82F6', // niebieski — dzień wolny / weekend / święto
+          alarm: '#EF4444', // czerwony: alarm / pilne
         },
       },
       fontFamily: {
@@ -38,19 +37,11 @@ module.exports = {
         hero: ['8vh', { lineHeight: '1.02' }],
       },
       keyframes: {
-        'pulse-alarm': {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.55' },
-        },
         marquee: {
           '0%': { transform: 'translateX(0)' },
           '100%': { transform: 'translateX(-50%)' },
         },
-        'fade-in': {
-          from: { opacity: '0' },
-          to: { opacity: '1' },
-        },
-        // Ken Burns — powolny zoom/pan zdjęć w feedzie.
+        // Ken Burns: powolny zoom/pan zdjęć w feedzie.
         kenburns: {
           '0%': { transform: 'scale(1.02) translate(0, 0)' },
           '100%': { transform: 'scale(1.15) translate(-1.5%, -1%)' },
@@ -62,9 +53,7 @@ module.exports = {
         },
       },
       animation: {
-        'pulse-alarm': 'pulse-alarm 1.1s ease-in-out infinite',
         marquee: 'marquee var(--marquee-duration, 40s) linear infinite',
-        'fade-in': 'fade-in 0.6s ease-out both',
         kenburns: 'kenburns 24s ease-in-out both',
         aurora: 'aurora 18s ease-in-out infinite',
       },

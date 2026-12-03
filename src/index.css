@@ -41,12 +41,6 @@ body {
   .light .surface {
     @apply bg-neutral-100 text-neutral-900;
   }
-  .panel {
-    @apply rounded-3xl border border-white/10 bg-ink-card;
-  }
-  .light .panel {
-    @apply border-black/10 bg-white shadow-sm;
-  }
   .muted {
     @apply text-white/70;
   }

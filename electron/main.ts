@@ -213,11 +213,7 @@ app.whenReady().then(() => {
 
   // IPC dla renderera.
   ipcMain.handle('config:get', () => currentConfig);
-  ipcMain.handle('admin:info', () => ({
-    port: ADMIN_PORT,
-    protocol: ADMIN_PROTOCOL,
-    urls: getLanUrls(ADMIN_PORT, ADMIN_PROTOCOL),
-  }));
+  ipcMain.handle('admin:info', () => ({ port: ADMIN_PORT, protocol: ADMIN_PROTOCOL }));
 
   // Kiosk ładuje wgrane zdjęcia z https://localhost:<port>. Przy własnym
   // (self-signed) certyfikacie akceptujemy WYŁĄCZNIE ten jeden certyfikat i
