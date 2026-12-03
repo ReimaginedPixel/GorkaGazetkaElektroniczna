@@ -6,7 +6,7 @@ export function useAdminBase(): string {
   useEffect(() => {
     window.gazetka
       ?.getAdminInfo()
-      .then((info) => setBase(`http://localhost:${info.port}`))
+      .then((info) => setBase(`${info.protocol ?? 'http'}://localhost:${info.port}`))
       .catch(() => {});
   }, []);
   return base;

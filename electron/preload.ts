@@ -14,7 +14,8 @@ const api = {
   },
 
   /** Adresy panelu admina (do wyświetlenia na ekranie). */
-  getAdminInfo: (): Promise<{ port: number; urls: string[] }> => ipcRenderer.invoke('admin:info'),
+  getAdminInfo: (): Promise<{ port: number; urls: string[]; protocol?: 'http' | 'https' }> =>
+    ipcRenderer.invoke('admin:info'),
 };
 
 contextBridge.exposeInMainWorld('gazetka', api);

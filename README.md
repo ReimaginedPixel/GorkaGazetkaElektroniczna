@@ -66,7 +66,13 @@ ADMIN_PASSWORD_HASH=    # hash bcrypt — wygeneruj: npm run hash-password
 SESSION_SECRET=         # losowy sekret do podpisu sesji
 ADMIN_PORT=8137
 ADMIN_HOST=0.0.0.0      # 127.0.0.1 = tylko ten komputer
+ADMIN_ALLOWED_CIDRS=    # puste = tylko sieci prywatne; np. 10.20.0.0/16 (VLAN nauczycieli)
+ADMIN_HOSTNAMES=        # dodatkowe nazwy DNS kiosku (inne nazwy hosta są odrzucane)
+ADMIN_TLS_CERT=         # ścieżka do certyfikatu PEM -> panel po HTTPS
+ADMIN_TLS_KEY=          # ścieżka do klucza PEM
 ```
+
+Szczegóły i przykład wygenerowania certyfikatu są w `.env.example`.
 
 Wygenerowanie sekretu sesji:
 
@@ -98,16 +104,25 @@ ekran), zdjęcia (z uploadem), urodziny, wydarzenia, ważne daty (koniec roku /
 ferie / matura), szczęśliwy numerek, lokalizację pogody, hasło oraz **toggle
 widoczności** każdego kafla i elementu paska.
 
-### ⚠️ Bezpieczeństwo panelu — przeczytaj
+### ⚠️ Bezpieczeństwo panelu - przeczytaj
 
-- Logowanie hasłem (**bcrypt**), sesja w podpisanym cookie z wygasaniem,
-  **rate-limit** na logowanie (ochrona przed brute-force).
-- **Ruch po HTTP w LAN jest NIEszyfrowany.** Używaj **silnego hasła** i —
-  jeśli to możliwe — postaw przed panelem reverse-proxy z **self-signed HTTPS**.
-- **Nie wystawiaj panelu na publiczny internet.** Ma działać tylko w sieci
-  szkolnej. Ogranicz dostęp ustawiając `ADMIN_HOST=127.0.0.1`, jeśli admin
-  pracuje z tego samego komputera.
-- Hasło można zmienić w panelu — nowy hash bcrypt zapisuje się do `.env`.
+- Logowanie hasłem (**bcrypt**, min. 12 znaków), sesja w podpisanym cookie
+  (httpOnly, SameSite=Strict) z wygasaniem po 8 h, **rate-limit** na logowanie
+  i zmianę hasła.
+- **Wyloguj** unieważnia sesję na serwerze. **Zmiana hasła** wymaga obecnego
+  hasła i wylogowuje wszystkie inne urządzenia. Zmiana `SESSION_SECRET`
+  w `.env` i restart aplikacji też wylogowuje wszystkich.
+- **Bez HTTPS ruch w LAN jest NIEszyfrowany** (hasło i cookie da się podsłuchać
+  w szkolnym Wi-Fi). Włącz HTTPS ustawiając `ADMIN_TLS_CERT` i `ADMIN_TLS_KEY`
+  (wystarczy certyfikat self-signed, patrz `.env.example`). Przy błędnym
+  certyfikacie panel nie startuje, zamiast po cichu wrócić do HTTP.
+- Panel odpowiada tylko klientom z sieci z `ADMIN_ALLOWED_CIDRS` (domyślnie
+  adresy prywatne) i tylko pod znanymi nazwami hosta (ochrona przed DNS
+  rebinding). Najlepiej ogranicz go do VLAN-u nauczycieli.
+- **Nie wystawiaj panelu na publiczny internet.** Jeśli admin pracuje z tego
+  samego komputera, ustaw `ADMIN_HOST=127.0.0.1`.
+- Upload przyjmuje tylko JPG, PNG, WebP i GIF (sprawdzane po zawartości pliku,
+  nie po nazwie). SVG i HTML są odrzucane.
 
 ## Plan lekcji / dzwonki
 
