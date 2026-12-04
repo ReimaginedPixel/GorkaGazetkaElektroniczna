@@ -156,7 +156,7 @@ export function installDemo(): void {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    getAdminInfo: async () => ({ port: 0, urls: [] }),
+    getAdminInfo: async () => ({ port: 0, protocol: 'http' as const, urls: [] }),
   };
   window.gazetka = api;
   document.body.style.cursor = 'auto';

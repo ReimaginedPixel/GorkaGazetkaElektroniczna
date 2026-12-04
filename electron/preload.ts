@@ -1,4 +1,13 @@
-// electron/preload.ts — bezpieczny most do renderera (contextIsolation).
+// electron/preload.ts: bezpieczny most do renderera (contextIsolation + sandbox).
+//
+// To JEDYNE połączenie między procesem main a Reactem. Renderer nie ma
+// dostępu do Node ani do ipcRenderer; widzi tylko obiekt window.gazetka
+// z trzema funkcjami poniżej (typ: GazetkaApi, deklaracja w src/global.d.ts).
+// Kanały IPC obsługuje electron/main.ts (ipcMain.handle i broadcastConfig).
+// Podgląd w przeglądarce (src/web/kiosk.tsx) podstawia własną atrapę
+// window.gazetka o tym samym kształcie, więc zmiana tutaj wymaga zmiany tam.
+// Preload działa w sandboksie: importuj tylko 'electron' (contextBridge,
+// ipcRenderer) i typy, żadnych modułów Node.
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AppConfig } from '../lib/types';
 import type { NewsSyncState } from '../lib/schoolNews';
@@ -24,8 +33,9 @@ const api = {
     return () => ipcRenderer.removeListener('news:update', listener);
   },
 
-  /** Adresy panelu admina (do wyświetlenia na ekranie). */
-  getAdminInfo: (): Promise<{ port: number; urls: string[] }> => ipcRenderer.invoke('admin:info'),
+  /** Port i protokół panelu admina: renderer ładuje z niego wgrane zdjęcia (/uploads). */
+  getAdminInfo: (): Promise<{ port: number; protocol: 'http' | 'https'; urls: string[] }> =>
+    ipcRenderer.invoke('admin:info'),
 };
 
 contextBridge.exposeInMainWorld('gazetka', api);

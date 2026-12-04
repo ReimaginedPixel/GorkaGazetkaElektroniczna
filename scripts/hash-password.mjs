@@ -15,8 +15,10 @@ import readline from 'node:readline';
 const ROUNDS = 12;
 
 function hashAndPrint(password) {
-  if (!password || password.length < 8) {
-    console.error('\n✖ Hasło musi mieć co najmniej 8 znaków. Użyj dłuższego, silnego hasła.');
+  // 12 znaków: panel jest dostępny w sieci szkolnej, więc krótkie hasło da się
+  // zgadnąć mimo limitu prób (zgodne z MIN_PASSWORD_LENGTH w electron/server.ts).
+  if (!password || password.length < 12) {
+    console.error('\n✖ Hasło musi mieć co najmniej 12 znaków. Użyj dłuższego, silnego hasła.');
     process.exit(1);
   }
   const hash = bcrypt.hashSync(password, ROUNDS);

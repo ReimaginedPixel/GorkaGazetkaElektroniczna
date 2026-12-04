@@ -72,21 +72,21 @@ w ciągu 3 dni).
 ## Podgląd w przeglądarce (GitHub Pages)
 
 [reimaginedpixel.github.io/GorkaGazetkaElektroniczna](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/)
-to ten sam ekran bez Electrona. Dane podstawia `src/demo/demo.ts`: przykładowy
-config z terminami z kalendarza szkoły na rok 2026/27 i aktualności pobierane
-na żywo z WordPressa szkoły. Bez sieci pokazuje dwa przykładowe wpisy na
-zdjęciach z Wikimedia Commons. W prawym górnym rogu są przyciski scen.
+to ten sam ekran bez Electrona. Przykładowy config i sceny są w
+`src/web/demoConfig.ts` i `src/web/demoStates.ts`. Aktualności pobierają się
+na żywo z WordPressa szkoły; bez sieci zostają dwa przykładowe wpisy.
+W ramce podglądu są przyciski do przełączania scen.
 
-Parametry adresu:
+Parametry `web/kiosk.html` (bez ramki podglądu):
 
 | Parametr | Co robi |
 |------|------|
-| `scena` | pora dnia: `lekcja`, `przerwa`, `dluga-przerwa`, `rano`, `po-lekcjach`, `alarm` |
-| `panel` | tylko jeden rodzaj panelu: `news`, `ogloszenie`, `kalendarz`, `odliczanie`, `slowo`, `ciekawostka`, `okolica`, `anagram`, `qr` |
-| `offline` | bez pobierania aktualności (przykładowe wpisy) |
-| `clean` | bez przycisków demo (do zrzutów ekranu) |
+| `mode` | pora dnia: `lesson`, `break`, `longBreak`, `beforeSchool`, `afterSchool`, `weekend`, `ferie`, `live` |
+| `theme` | motyw: `dark`, `light` albo `auto` |
+| `alarm=1` | pokaż pilne ogłoszenie |
+| `offline=1` | bez pobierania aktualności (przykładowe wpisy) |
 
-Na przykład [`?scena=przerwa&panel=odliczanie`](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/?scena=przerwa&panel=odliczanie).
+Na przykład [`kiosk.html?mode=break&theme=dark`](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/kiosk.html?mode=break&theme=dark).
 
 Lokalnie:
 
@@ -294,7 +294,8 @@ npm run typecheck        # TypeScript (node + web)
                Rail (pasek) · AlarmOverlay · parts · theme (kolory paneli)
   /styles      motion.css (wszystkie animacje gg-*)
   /assets      patterns/*.svg (rozeta, warstwice, Gorce, haft, kratka, śnieg, pasy)
-  /demo        demo.ts (dane do podglądu w przeglądarce) · DemoBar.tsx
+  /demo        demo.ts (przykładowe aktualności offline)
+  /web         demoConfig.ts · demoStates.ts · kiosk.tsx · shell.ts
   /hooks       useConfig · useNews · useNow · useWeather · useAdminBase
   /feed        gorkaPhotos.ts (zdjęcia okolicy) · assets.ts
 /lib           schedule.ts · panels.ts (co i w jakiej kolejności pokazać)

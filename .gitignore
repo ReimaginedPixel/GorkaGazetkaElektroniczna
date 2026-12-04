@@ -8,13 +8,27 @@ dist-web/
 out/
 /release/
 /out/
-build/
+# build/ celowo NIE jest ignorowany: to domyślny katalog zasobów
+# electron-buildera (np. build/icon.png dla instalatora).
+*.tsbuildinfo
 
-# Sekrety i dane realne — NIGDY w repo!
+# Sekrety i dane realne: NIGDY w repo!
 .env
 .env.local
+.env.*
+!.env.example
 *.local
 config.json
+# Klucze i certyfikaty (np. ADMIN_TLS_CERT / ADMIN_TLS_KEY, podpisywanie buildów)
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+# Lokalne bazy danych
+*.db
+*.sqlite
+*.sqlite3
 /uploads/
 uploads/
 
@@ -43,3 +57,5 @@ Thumbs.db
 .vite/
 .cache/
 coverage/
+test-results/
+playwright-report/
