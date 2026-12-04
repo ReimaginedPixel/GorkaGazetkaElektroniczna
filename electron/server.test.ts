@@ -310,7 +310,7 @@ describe('serwer admina: sieć i nagłówki', () => {
   it('strona panelu ma CSP z hashem swojego jedynego skryptu', async () => {
     const res = await fetch(`${t.base}/`);
     const html = await res.text();
-    const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1];
+    const script = /<script>([\s\S]*?)<\/script>/i.exec(html)![1];
     const hash = crypto.createHash('sha256').update(script, 'utf8').digest('base64');
     const csp = res.headers.get('content-security-policy') ?? '';
     expect(csp).toContain(`script-src 'sha256-${hash}'`);

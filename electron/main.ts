@@ -23,6 +23,8 @@ import crypto from 'node:crypto';
 import { DEFAULT_CONFIG, loadConfigFile } from '../lib/config';
 import type { AppConfig } from '../lib/types';
 import { buildAllowList, createAdminServer, DEFAULT_ALLOWED_CIDRS, getLanUrls } from './server';
+import { createNewsSync, type NewsSync } from './newsSync';
+import { SCHOOL_WP_BASE } from '../lib/schoolNews';
 
 // ── Ścieżki i .env ──────────────────────────────────────────────────────────
 // Ustawiane w initPaths() (app.whenReady()), bo app.getPath() wcześniej nie działa.
@@ -124,6 +126,7 @@ function initPaths(): void {
 let currentConfig: AppConfig = DEFAULT_CONFIG;
 let mainWindow: BrowserWindow | null = null;
 let watcher: FSWatcher | null = null;
+let newsSync: NewsSync | null = null;
 
 // ── Pojedyncza instancja ────────────────────────────────────────────────────
 if (!app.requestSingleInstanceLock()) {
@@ -241,11 +244,28 @@ app.whenReady().then(() => {
   if (!existsSync(uploadsDir)) mkdirSync(uploadsDir, { recursive: true });
   watchConfig();
 
-  // IPC dla renderera. Kanały odpowiadają funkcjom z electron/preload.ts:
-  // config:get -> getConfig(), admin:info -> getAdminInfo(), a 'config:update'
-  // (broadcastConfig) -> onConfigUpdate().
+  // Aktualności ze strony szkoły: cache od razu, świeże wpisy przy starcie i codziennie o 6:00.
+  newsSync = createNewsSync({
+    base: SCHOOL_WP_BASE,
+    perPage: 8,
+    cacheFile: path.join(app.getPath('userData'), 'news.json'),
+    imagesDir: path.join(uploadsDir, 'news'),
+    publicPrefix: '/uploads/news',
+    syncHour: 6,
+    onUpdate: (state) => {
+      for (const win of BrowserWindow.getAllWindows()) win.webContents.send('news:update', state);
+    },
+  });
+  newsSync.start();
+
+  // IPC dla renderera.
   ipcMain.handle('config:get', () => currentConfig);
-  ipcMain.handle('admin:info', () => ({ port: ADMIN_PORT, protocol: ADMIN_PROTOCOL }));
+  ipcMain.handle('admin:info', () => ({
+    port: ADMIN_PORT,
+    protocol: ADMIN_PROTOCOL,
+    urls: getLanUrls(ADMIN_PORT, ADMIN_PROTOCOL),
+  }));
+  ipcMain.handle('news:get', () => newsSync?.getState() ?? null);
 
   // Kiosk ładuje wgrane zdjęcia z https://localhost:<port>. Przy własnym
   // (self-signed) certyfikacie akceptujemy WYŁĄCZNIE ten jeden certyfikat i
@@ -287,6 +307,7 @@ app.whenReady().then(() => {
       currentConfig = cfg;
       broadcastConfig();
     },
+    news: newsSync,
   });
   if (tlsBroken) {
     console.error('[main] Panel admina NIE wystartował: popraw ADMIN_TLS_CERT / ADMIN_TLS_KEY w .env.');
@@ -324,6 +345,7 @@ app.on('second-instance', () => {
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   watcher?.close();
+  newsSync?.stop();
 });
 
 app.on('window-all-closed', () => {

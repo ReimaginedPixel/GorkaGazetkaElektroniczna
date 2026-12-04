@@ -11,9 +11,11 @@ body,
 
 body {
   overflow: hidden;
-  cursor: none; /* monitor bez myszki/klawiatury */
+  cursor: none; /* monitor bez myszki/klawiatury (w podglądzie demo kursor wraca) */
+  background: #000;
   color-scheme: dark;
-  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  font-family: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 ::-webkit-scrollbar {

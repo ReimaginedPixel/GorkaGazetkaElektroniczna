@@ -18,8 +18,10 @@
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { fetchSchoolNews, SCHOOL_WP_BASE, type NewsSyncState } from '@lib/schoolNews';
 import type { AppConfig } from '@lib/types';
 import App from '../App';
+import { offlineNews } from '../demo/demo';
 import '../index.css';
 import { setClockTarget } from '../util/clock';
 import { buildDemoConfig } from './demoConfig';
@@ -45,6 +47,25 @@ const state: DemoState = {
 };
 
 const listeners = new Set<(cfg: AppConfig) => void>();
+const newsListeners = new Set<(state: NewsSyncState) => void>();
+let news: NewsSyncState = {
+  items: offlineNews(),
+  lastSyncAt: null,
+  lastError: null,
+  nextSyncAt: null,
+  newCount: 0,
+  syncing: false,
+};
+
+if (!params.has('offline')) {
+  fetchSchoolNews(SCHOOL_WP_BASE, 8)
+    .then((items) => {
+      if (!items.length) return;
+      news = { ...news, items, lastSyncAt: Date.now() };
+      newsListeners.forEach((fn) => fn(news));
+    })
+    .catch(() => {});
+}
 
 function currentConfig(): AppConfig {
   return {
@@ -83,7 +104,12 @@ window.gazetka = {
       listeners.delete(cb);
     };
   },
-  getAdminInfo: async () => ({ port: 8137, protocol: 'http' as const }),
+  getNews: async () => news,
+  onNewsUpdate: (cb) => {
+    newsListeners.add(cb);
+    return () => newsListeners.delete(cb);
+  },
+  getAdminInfo: async () => ({ port: 8137, protocol: 'http' as const, urls: [] }),
 };
 
 window.addEventListener('message', (e: MessageEvent) => {

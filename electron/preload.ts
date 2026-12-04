@@ -10,6 +10,7 @@
 // ipcRenderer) i typy, żadnych modułów Node.
 import { contextBridge, ipcRenderer } from 'electron';
 import type { AppConfig } from '../lib/types';
+import type { NewsSyncState } from '../lib/schoolNews';
 
 const api = {
   /** Pobierz aktualny config (po starcie). */
@@ -22,8 +23,19 @@ const api = {
     return () => ipcRenderer.removeListener('config:update', listener);
   },
 
+  /** Aktualności ze strony szkoły (ostatni stan, także z cache offline). */
+  getNews: (): Promise<NewsSyncState | null> => ipcRenderer.invoke('news:get'),
+
+  /** Subskrybuj nowe aktualności (codzienne pobieranie / "Pobierz teraz"). */
+  onNewsUpdate: (cb: (state: NewsSyncState) => void): (() => void) => {
+    const listener = (_e: unknown, state: NewsSyncState) => cb(state);
+    ipcRenderer.on('news:update', listener);
+    return () => ipcRenderer.removeListener('news:update', listener);
+  },
+
   /** Port i protokół panelu admina: renderer ładuje z niego wgrane zdjęcia (/uploads). */
-  getAdminInfo: (): Promise<{ port: number; protocol: 'http' | 'https' }> => ipcRenderer.invoke('admin:info'),
+  getAdminInfo: (): Promise<{ port: number; protocol: 'http' | 'https'; urls: string[] }> =>
+    ipcRenderer.invoke('admin:info'),
 };
 
 contextBridge.exposeInMainWorld('gazetka', api);

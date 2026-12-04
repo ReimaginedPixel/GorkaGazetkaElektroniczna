@@ -25,6 +25,7 @@
     "electron/**/*.ts",
     "lib/**/*.ts",
     "electron.vite.config.ts",
+    "vite.web.config.ts",
     "vitest.config.ts"
   ],
   "exclude": ["lib/**/*.test.ts", "electron/**/*.test.ts"]
