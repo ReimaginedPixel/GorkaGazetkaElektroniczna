@@ -280,7 +280,7 @@ export function createAdminServer(opts: AdminServerOptions): {
   // Strona panelu jest stała, więc hash jej jedynego skryptu liczymy raz i
   // wpuszczamy w CSP tylko ten skrypt (żadnego innego JS na tym originie).
   const pageHtml = adminHtml();
-  const inlineScript = /<script>([\s\S]*?)<\/script>/.exec(pageHtml)?.[1] ?? '';
+  const inlineScript = /<script>([\s\S]*?)<\/script>/i.exec(pageHtml)?.[1] ?? '';
   const scriptHash = crypto.createHash('sha256').update(inlineScript, 'utf8').digest('base64');
   const PAGE_CSP = [
     "default-src 'none'",
@@ -371,6 +371,20 @@ export function createAdminServer(opts: AdminServerOptions): {
     keyGenerator: (req) => rateLimitKey(req.socket.remoteAddress),
     message: { error: 'Zbyt wiele prób logowania. Spróbuj ponownie później.' },
   });
+  const statusLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 60,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => rateLimitKey(req.socket.remoteAddress),
+  });
+  const uploadLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => rateLimitKey(req.socket.remoteAddress),
+  });
 
   // ── Sesje ────────────────────────────────────────────────────────────────
   // Klucz HMAC zawiera hash hasła, więc zmiana hasła unieważnia od razu
@@ -416,7 +430,7 @@ export function createAdminServer(opts: AdminServerOptions): {
   // gdyby w katalogu znalazł się HTML, przeglądarka nie uruchomi z niego skryptu.
   app.use('/uploads', express.static(opts.uploadsDir, { dotfiles: 'deny', index: false }));
 
-  app.get('/api/me', (req, res) => {
+  app.get('/api/me', statusLimiter, (req, res) => {
     const authenticated = isAuthed(req);
     // Niezalogowanym nie zdradzamy nazwy szkoły ani adresów IP kiosku.
     if (!authenticated) {
@@ -491,7 +505,7 @@ export function createAdminServer(opts: AdminServerOptions): {
     }
   });
 
-  app.post('/api/password', requireAuth, loginLimiter, async (req, res) => {
+  app.post('/api/password', loginLimiter, requireAuth, async (req, res) => {
     const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
     const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
     // Sama sesja nie wystarcza: ktoś z przejętym cookie nie może zmienić hasła
@@ -519,15 +533,16 @@ export function createAdminServer(opts: AdminServerOptions): {
     }
   });
 
-  app.post('/api/upload', requireAuth, upload.single('photo'), async (req, res) => {
+  app.post('/api/upload', uploadLimiter, requireAuth, upload.single('photo'), async (req, res) => {
     if (!req.file) {
       res.status(400).json({ error: 'Brak pliku obrazu (dozwolone: JPG, PNG, WebP, GIF).' });
       return;
     }
     const file = req.file;
+    const filePath = path.join(opts.uploadsDir, path.basename(file.filename));
     try {
       const head = Buffer.alloc(12);
-      const fh = await open(file.path, 'r');
+      const fh = await open(filePath, 'r');
       try {
         await fh.read(head, 0, 12, 0);
       } finally {
@@ -535,7 +550,7 @@ export function createAdminServer(opts: AdminServerOptions): {
       }
       const real = sniffImageType(head);
       if (!real) {
-        await unlink(file.path).catch(() => {});
+        await unlink(filePath).catch(() => {});
         res.status(400).json({ error: 'Plik nie jest obrazem JPG, PNG, WebP ani GIF.' });
         return;
       }
@@ -544,12 +559,12 @@ export function createAdminServer(opts: AdminServerOptions): {
       const ext = IMAGE_TYPES[real];
       if (path.extname(filename) !== ext) {
         filename = `${path.basename(filename, path.extname(filename))}${ext}`;
-        await rename(file.path, path.join(opts.uploadsDir, filename));
+        await rename(filePath, path.join(opts.uploadsDir, filename));
       }
       res.json({ url: `/uploads/${filename}` });
     } catch (err) {
       console.error('[admin] upload nieudany:', err);
-      await unlink(file.path).catch(() => {});
+      await unlink(filePath).catch(() => {});
       res.status(500).json({ error: 'Nie udało się zapisać zdjęcia.' });
     }
   });
