@@ -27,6 +27,15 @@ interface Props {
   intervalSeconds?: number;
 }
 
+/**
+ * Buduje listę slajdów feedu z configu. Dwie pule: zdjęcia (wbudowane z
+ * gorkaPhotos.ts + wgrane w panelu) i kafle informacyjne (słowo dnia,
+ * ciekawostki, QR, urodziny, wydarzenia, liczniki, anagramy), każda tylko gdy
+ * dany kafel jest włączony w config.tiles i ma dane. Potem pule są przeplatane
+ * (zdjęcie, info, zdjęcie, ...). Gdy obie są puste, zostaje jeden slajd
+ * zastępczy z nazwą szkoły, żeby feed nigdy nie był pusty.
+ * Klucze slajdów muszą być stabilne: AnimatePresence animuje po kluczu.
+ */
 function buildSlides(config: AppConfig, now: Date, adminBase: string): Slide[] {
   const t = config.tiles;
   const photoSlides: Slide[] = [];
@@ -96,12 +105,18 @@ function buildSlides(config: AppConfig, now: Date, adminBase: string): Slide[] {
 export function StoryRotator({ config, now, adminBase, intervalSeconds }: Props) {
   const dayKey = now.toDateString();
   // Struktura slajdów odświeża się raz na dobę / przy zmianie configu (nie co 1s).
+  // `now` zmienia się co sekundę, więc celowo NIE ma go w zależnościach:
+  // przebudowa co sekundę tworzyłaby nowe elementy kafli i resetowała ich
+  // animacje. Kafle zależne od daty (urodziny, wydarzenia, liczniki) potrzebują
+  // tylko dnia, stąd dayKey. Komentarz eslint zostaje na wypadek dodania lintera.
   const slides = useMemo(
     () => buildSlides(config, now, adminBase),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [config, adminBase, dayKey],
   );
 
+  // Czas jednego kafla: prop intervalSeconds (np. LongBreakView daje +3 s)
+  // wygrywa z config.story.intervalSeconds; minimum 4 s, żeby dało się czytać.
   const intervalMs = Math.max(4, intervalSeconds ?? config.story.intervalSeconds ?? 11) * 1000;
   const [index, setIndex] = useState(0);
 

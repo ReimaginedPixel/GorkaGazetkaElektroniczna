@@ -1,4 +1,8 @@
-// Generuje propozycja002.pdf z index.html: node docs/propozycja002/build-pdf.cjs
+// Generuje propozycja002.pdf z index.html: node docs/archive/propozycja002/build-pdf.cjs
+// Playwright nie jest w package.json (to jednorazowy dokument), więc najpierw:
+//   npm i --no-save playwright && npx playwright install chromium
+// Czcionka Inter musi być zainstalowana w systemie, inaczej PDF dostanie
+// czcionkę zastępczą i inny podział stron.
 const { chromium } = require('playwright');
 const path = require('node:path');
 (async () => {

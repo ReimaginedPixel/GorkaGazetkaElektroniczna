@@ -1,4 +1,10 @@
 // Scenariusze podglądu: przesuwają zegar, żeby pokazać dany widok o każdej porze.
+//
+// Uwaga: godziny w demoTarget() są wpisane na sztywno pod DEFAULT_SCHEDULE
+// z lib/schedule.ts (używa go src/web/demoConfig.ts): 3. lekcja 09:20-10:05,
+// przerwa 10:05-10:15, długa przerwa 11:55-12:10, start 07:30, koniec 14:45.
+// Po zmianie domyślnego planu dzwonków popraw je tutaj, inaczej np. przycisk
+// „Przerwa” pokaże lekcję.
 
 import { getCurrentState, type LessonStatus } from '@lib/schedule';
 import type { AppConfig } from '@lib/types';

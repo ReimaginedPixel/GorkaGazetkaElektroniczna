@@ -181,7 +181,18 @@ function normStrings(v: unknown): string[] {
   return arr(v).filter((x): x is string => typeof x === 'string');
 }
 
-/** Główna normalizacja: cokolwiek -> kompletny, bezpieczny AppConfig. */
+/**
+ * Główna normalizacja: cokolwiek -> kompletny, bezpieczny AppConfig.
+ *
+ * Wynik zawiera TYLKO pola wypisane poniżej; nieznane klucze są gubione.
+ * Dotyczy to też pól `_comment*` z config.example.json: pierwszy zapis z
+ * panelu (saveConfigFile) usuwa je z config.json. To celowe: config.json
+ * nie jest plikiem do ręcznej edycji, tylko magazynem panelu.
+ *
+ * Nowe pole configu trzeba dodać w czterech miejscach: lib/types.ts
+ * (AppConfig), DEFAULT_CONFIG wyżej, tutaj, oraz w panelu
+ * (electron/adminPage.ts), jeśli ma być edytowalne z formularza.
+ */
 export function normalizeConfig(raw: unknown): AppConfig {
   const d = DEFAULT_CONFIG;
   if (!isObj(raw)) return structuredClone(d);

@@ -23,16 +23,6 @@ export function formatCountdown(ms: number): string {
   return `${mm}:${ss}`;
 }
 
-/** Liczba pełnych minut (zaokrąglana w górę) — do tekstów "pozostało X min". */
-export function minutesCeil(ms: number): number {
-  return Math.max(0, Math.ceil(ms / 60000));
-}
-
-/** Polska odmiana "minuta/minuty/minut". */
-export function plMinutes(n: number): string {
-  return `${n} ${pluralPl(n, 'minuta', 'minuty', 'minut')}`;
-}
-
 /** Polska odmiana "dzień/dni". */
 export function plDays(n: number): string {
   return `${n} ${pluralPl(n, 'dzień', 'dni', 'dni')}`;

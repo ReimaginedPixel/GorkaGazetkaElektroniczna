@@ -1,5 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────
-// electron/main.ts — proces główny: okno kiosk + serwer admina + hot-reload.
+// electron/main.ts: proces główny Electrona. Trzy zadania:
+//  1. okno kiosku (pełny ekran, bez ramki) z rendererem React (src/),
+//  2. serwer panelu admina (electron/server.ts) w tym samym procesie,
+//  3. config.json w userData: wczytanie, obserwacja pliku (fs.watch) i
+//     wysyłanie zmian do renderera przez IPC (hot-reload bez restartu).
+// Renderer rozmawia z tym plikiem tylko przez electron/preload.ts.
 // ─────────────────────────────────────────────────────────────────────────
 
 import { app, BrowserWindow, globalShortcut, ipcMain, Menu, session } from 'electron';
@@ -9,6 +14,7 @@ import {
   existsSync,
   type FSWatcher,
   mkdirSync,
+  readFileSync,
   watch,
   writeFileSync,
 } from 'node:fs';
@@ -16,20 +22,53 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DEFAULT_CONFIG, loadConfigFile } from '../lib/config';
 import type { AppConfig } from '../lib/types';
-import { createAdminServer, getLanUrls } from './server';
+import { buildAllowList, createAdminServer, DEFAULT_ALLOWED_CIDRS, getLanUrls } from './server';
 
 // ── Ścieżki i .env ──────────────────────────────────────────────────────────
-// Paths are initialized in app.whenReady() to ensure app is ready before calling getPath().
+// Ustawiane w initPaths() (app.whenReady()), bo app.getPath() wcześniej nie działa.
 let configPath = '';
 let uploadsDir = '';
 let envPath = '';
 
-const ADMIN_PORT = Number(process.env.ADMIN_PORT) || 8137;
-const ADMIN_HOST = process.env.ADMIN_HOST || '0.0.0.0';
+// Odczytywane w initPaths(), PO wczytaniu .env (wcześniej wartości z .env
+// były ignorowane, więc np. ADMIN_HOST=127.0.0.1 w .env nie działało).
+let ADMIN_PORT = 8137;
+let ADMIN_HOST = '0.0.0.0';
+let ADMIN_PROTOCOL: 'http' | 'https' = 'http';
+let allowedCidrs: string[] = DEFAULT_ALLOWED_CIDRS;
+let extraHostnames: string[] = [];
+let tls: { cert: string; key: string } | undefined;
+/** Certyfikat panelu: kiosk ufa mu tylko dla localhost (patrz certificate-error). */
+let tlsCertDer: Buffer | null = null;
+/** Konfiguracja TLS jest zepsuta: nie startujemy panelu po cichu na HTTP. */
+let tlsBroken = false;
+
+const LOOPBACK_CIDRS = ['127.0.0.0/8', '::1/128'];
+
+function listFromEnv(name: string): string[] {
+  return (process.env[name] ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
 let passwordHash = process.env.ADMIN_PASSWORD_HASH || '';
 let sessionSecret = process.env.SESSION_SECRET || '';
 
+/**
+ * Ustala ścieżki w userData i wczytuje .env. Musi być wywołane w
+ * app.whenReady(), bo app.getPath() działa dopiero wtedy.
+ *
+ * Kolejność .env: najpierw `.env` z katalogu roboczego (repo przy `npm run dev`),
+ * potem `<userData>/.env` (zainstalowana aplikacja). dotenv nie nadpisuje już
+ * ustawionych zmiennych, więc wygrywa pierwszy plik (a przed nim prawdziwe
+ * zmienne środowiska). envPath, czyli plik, do którego panel zapisze nowy hash
+ * hasła, to plik z katalogu roboczego, jeśli istnieje, inaczej ten z userData.
+ *
+ * Wszystkie ustawienia serwera (ADMIN_*) czytamy dopiero tutaj, po dotenv.
+ * Bez SESSION_SECRET generujemy losowy: panel działa, ale po restarcie
+ * aplikacji wszyscy są wylogowani.
+ */
 function initPaths(): void {
   const userData = app.getPath('userData');
   configPath = path.join(userData, 'config.json');
@@ -43,10 +82,43 @@ function initPaths(): void {
   if (!sessionSecret) {
     sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(48).toString('hex');
     if (!process.env.SESSION_SECRET) {
-      console.warn('[main] Brak SESSION_SECRET w .env — używam tymczasowego (sesje wygasną po restarcie).');
+      console.warn('[main] Brak SESSION_SECRET w .env, używam tymczasowego (sesje wygasną po restarcie).');
     }
   }
   passwordHash = process.env.ADMIN_PASSWORD_HASH || passwordHash;
+  if (sessionSecret.length < 32) {
+    console.warn('[main] SESSION_SECRET jest krótki. Użyj co najmniej 32 losowych znaków (patrz .env.example).');
+  }
+
+  ADMIN_PORT = Number(process.env.ADMIN_PORT) || 8137;
+  ADMIN_HOST = process.env.ADMIN_HOST || '0.0.0.0';
+  extraHostnames = listFromEnv('ADMIN_HOSTNAMES');
+
+  const cidrs = listFromEnv('ADMIN_ALLOWED_CIDRS');
+  try {
+    if (cidrs.length) buildAllowList(cidrs);
+    // Loopback jest zawsze dozwolony: okno kiosku samo ładuje wgrane zdjęcia
+    // z localhost:<port>, więc lista bez 127.0.0.1 zepsułaby kafel ze zdjęciami.
+    allowedCidrs = cidrs.length ? [...cidrs, ...LOOPBACK_CIDRS] : DEFAULT_ALLOWED_CIDRS;
+  } catch (err) {
+    // Fail closed: przy literówce w liście panel jest dostępny tylko z tego komputera.
+    console.error('[main]', (err as Error).message, '- panel dostępny tylko lokalnie.');
+    allowedCidrs = LOOPBACK_CIDRS;
+  }
+
+  const certPath = process.env.ADMIN_TLS_CERT;
+  const keyPath = process.env.ADMIN_TLS_KEY;
+  if (certPath || keyPath) {
+    try {
+      if (!certPath || !keyPath) throw new Error('ustaw oba: ADMIN_TLS_CERT i ADMIN_TLS_KEY');
+      tls = { cert: readFileSync(certPath, 'utf-8'), key: readFileSync(keyPath, 'utf-8') };
+      tlsCertDer = new crypto.X509Certificate(tls.cert).raw;
+      ADMIN_PROTOCOL = 'https';
+    } catch (err) {
+      console.error('[main] Nie udało się wczytać certyfikatu HTTPS panelu:', (err as Error).message);
+      tlsBroken = true;
+    }
+  }
 }
 
 let currentConfig: AppConfig = DEFAULT_CONFIG;
@@ -62,6 +134,13 @@ if (!app.requestSingleInstanceLock()) {
 process.on('uncaughtException', (err) => console.error('[uncaughtException]', err));
 process.on('unhandledRejection', (err) => console.error('[unhandledRejection]', err));
 
+/**
+ * Przy pierwszym uruchomieniu tworzy config.json w userData. Szuka
+ * config.example.json kolejno: w resources spakowanej aplikacji
+ * (extraResources w package.json), w katalogu roboczym, obok out/ (dev).
+ * Gdy żadnego nie ma, zapisuje DEFAULT_CONFIG z lib/config.ts.
+ * Istniejącego config.json nigdy nie nadpisuje.
+ */
 function ensureConfigExists(): void {
   if (existsSync(configPath)) return;
   const candidates = [
@@ -120,7 +199,8 @@ function createWindow(): void {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      // Preload używa tylko contextBridge/ipcRenderer, więc działa w sandboksie.
+      sandbox: true,
     },
   });
 
@@ -147,7 +227,7 @@ function createWindow(): void {
 }
 
 function setupSecurity(): void {
-  // Odmawiaj wszystkich uprawnień (kamera, mikrofon itp.) — to tylko wyświetlacz.
+  // Odmawiaj wszystkich uprawnień (kamera, mikrofon itp.): to tylko wyświetlacz.
   session.defaultSession.setPermissionRequestHandler((_wc, _perm, cb) => cb(false));
 }
 
@@ -161,12 +241,36 @@ app.whenReady().then(() => {
   if (!existsSync(uploadsDir)) mkdirSync(uploadsDir, { recursive: true });
   watchConfig();
 
-  // IPC dla renderera.
+  // IPC dla renderera. Kanały odpowiadają funkcjom z electron/preload.ts:
+  // config:get -> getConfig(), admin:info -> getAdminInfo(), a 'config:update'
+  // (broadcastConfig) -> onConfigUpdate().
   ipcMain.handle('config:get', () => currentConfig);
-  ipcMain.handle('admin:info', () => ({ port: ADMIN_PORT, urls: getLanUrls(ADMIN_PORT) }));
+  ipcMain.handle('admin:info', () => ({ port: ADMIN_PORT, protocol: ADMIN_PROTOCOL }));
+
+  // Kiosk ładuje wgrane zdjęcia z https://localhost:<port>. Przy własnym
+  // (self-signed) certyfikacie akceptujemy WYŁĄCZNIE ten jeden certyfikat i
+  // tylko dla localhost; każdy inny błąd certyfikatu zostaje odrzucony.
+  app.on('certificate-error', (event, _wc, url, _error, certificate, callback) => {
+    let ok = false;
+    try {
+      const u = new URL(url);
+      ok =
+        tlsCertDer !== null &&
+        (u.hostname === 'localhost' || u.hostname === '127.0.0.1') &&
+        Number(u.port) === ADMIN_PORT &&
+        new crypto.X509Certificate(certificate.data).raw.equals(tlsCertDer);
+    } catch {
+      ok = false;
+    }
+    if (ok) event.preventDefault();
+    callback(ok);
+  });
 
   // Serwer panelu admina (LAN).
   const admin = createAdminServer({
+    allowedCidrs,
+    extraHostnames,
+    tls,
     port: ADMIN_PORT,
     host: ADMIN_HOST,
     configPath,
@@ -184,12 +288,18 @@ app.whenReady().then(() => {
       broadcastConfig();
     },
   });
-  admin
-    .start()
-    .then(() => console.log(`[main] Panel admina: ${getLanUrls(ADMIN_PORT).join('  ')}`))
-    .catch((err) => console.error('[main] Serwer admina nie wystartował:', err));
+  if (tlsBroken) {
+    console.error('[main] Panel admina NIE wystartował: popraw ADMIN_TLS_CERT / ADMIN_TLS_KEY w .env.');
+  } else {
+    admin
+      .start()
+      .then(() => console.log(`[main] Panel admina: ${getLanUrls(ADMIN_PORT, ADMIN_PROTOCOL).join('  ')}`))
+      .catch((err) => console.error('[main] Serwer admina nie wystartował:', err));
+  }
 
-  // Autostart z systemem (tylko w wersji spakowanej).
+  // Autostart z systemem (tylko w wersji spakowanej). setLoginItemSettings
+  // działa tylko na Windows i macOS; na Linuksie trzeba dodać wpis .desktop
+  // w ~/.config/autostart ręcznie.
   if (app.isPackaged) {
     app.setLoginItemSettings({ openAtLogin: true, openAsHidden: false });
   }

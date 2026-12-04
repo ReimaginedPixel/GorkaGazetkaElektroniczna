@@ -24,7 +24,6 @@
   "include": [
     "electron/**/*.ts",
     "lib/**/*.ts",
-    "scripts/**/*.mjs",
     "electron.vite.config.ts",
     "vitest.config.ts"
   ],

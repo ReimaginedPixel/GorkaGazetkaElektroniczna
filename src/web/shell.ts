@@ -1,4 +1,9 @@
 // Strona-rama podglądu: skaluje ekran 1920×1080 do okna i steruje nim.
+// Przyciski wysyłają do <iframe> (web/kiosk.html) wiadomość
+// { type: 'gazetka-demo', mode | alarm | theme }, a kiosk odsyła pełny stan
+// jako 'gazetka-demo-state'. Stan przycisków (aria-pressed) ustawiamy dopiero
+// po tej odpowiedzi, więc rama zawsze pokazuje to, co naprawdę jest na ekranie.
+// Szczegóły protokołu: src/web/kiosk.tsx.
 
 const wrap = document.getElementById('stage-wrap')!;
 const stage = document.getElementById('stage')!;

@@ -1,6 +1,34 @@
 // Statyczna strona panelu administratora (SPA, vanilla JS) serwowana przez Express.
 // Trzymana jako string, aby uniknąć problemów ze ścieżkami w spakowanej aplikacji.
 // Cały ruch idzie do /api/* (patrz server.ts). Strona działa z telefonu/laptopa po LAN.
+//
+// Jak działa skrypt w środku (czytaj, zanim coś w nim zmienisz):
+//
+// - Model danych: jedna globalna zmienna `cfg` (cały AppConfig z GET /api/config).
+//   Formularze modyfikują ją w miejscu; nic nie jest wysyłane po każdej zmianie.
+//   Dopiero „Zapisz wszystko” (save()) wysyła CAŁY `cfg` w POST /api/config, a
+//   serwer odsyła wersję po normalizacji (lib/config.ts), która zastępuje `cfg`.
+// - Zakładki (build*()) są budowane od zera przy każdym przełączeniu i po
+//   zmianach list (renderActive()), więc stan żyje tylko w `cfg`, nie w DOM.
+// - Konwencje atrybutów:
+//     data-bind="a.b.c"   pole proste; wireGlobalBind() zapisuje wartość pod
+//                         tą ścieżką w `cfg` (setPath) przy zdarzeniu input/change.
+//     data-bool="1"       checkbox, zapisuje true/false.
+//     data-num="1"        liczba (puste pole = 0).
+//     luckyNumber         wyjątek: puste pole = null (numerek ukryty), może być
+//                         tekstem, dlatego to pole nie ma data-num.
+//     data-list="klucz"   kontener edytora listy z listEditor(); wewnątrz
+//     data-li="i"         indeks elementu listy,
+//     data-prop="pole"    pole obiektu w elemencie i,
+//     data-str="1"        lista zwykłych stringów (element i to sam tekst),
+//     data-add / data-del dodanie / usunięcie elementu.
+// - „Zastosuj JSON” w zakładce JSON tylko podmienia `cfg` w przeglądarce
+//   (bez zapisu). Trzeba jeszcze kliknąć „Zapisz wszystko”.
+// - Nowe pole configu: dodaj je w lib/types.ts, lib/config.ts (DEFAULT_CONFIG
+//   i normalizeConfig) i tutaj, inaczej normalizacja usunie je przy zapisie.
+// - Skrypt jest dozwolony przez CSP po hashu sha256 liczonym w server.ts z
+//   treści <script>, więc nie dodawaj drugiego bloku <script> ani handlerów
+//   inline w HTML (onclick="..."); podpinaj zdarzenia z poziomu skryptu.
 
 export function adminHtml(): string {
   return `<!doctype html>
@@ -65,7 +93,8 @@ export function adminHtml(): string {
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
   function api(path, opts){
     opts = opts || {};
-    opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+    // X-Requested-With: serwer odrzuca POST bez tego nagłówka (ochrona CSRF).
+    opts.headers = Object.assign({'Content-Type':'application/json','X-Requested-With':'gazetka'}, opts.headers||{});
     opts.credentials = 'same-origin';
     return fetch(path, opts).then(function(r){
       if(r.status===401){ renderLogin(); throw new Error('unauth'); }
@@ -84,7 +113,7 @@ export function adminHtml(): string {
       + '<input id="pw" type="password" autocomplete="current-password" />'
       + '<div style="height:12px"></div>'
       + '<button class="btn primary" id="loginBtn" style="width:100%">Zaloguj</button>'
-      + '<p class="muted" style="margin-top:14px">Dostęp tylko w sieci szkolnej (LAN). Ruch po HTTP jest nieszyfrowany — używaj silnego hasła.</p>'
+      + (location.protocol==='https:' ? '' : '<p class="muted" style="margin-top:14px">Dostęp tylko w sieci szkolnej (LAN). Ruch po HTTP jest nieszyfrowany, używaj silnego hasła (albo włącz HTTPS: ADMIN_TLS_CERT i ADMIN_TLS_KEY w .env).</p>')
       + '</div>';
     document.getElementById('loginBtn').onclick = doLogin;
     document.getElementById('pw').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
@@ -224,7 +253,7 @@ export function adminHtml(): string {
 
     var cp=card('Zdjęcia z życia szkoły');
     var up=document.createElement('div'); up.className='row';
-    up.innerHTML='<input type="file" id="photoFile" accept="image/*" />'+'<button class="btn small x" id="photoUp">Wyślij</button>';
+    up.innerHTML='<input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp,image/gif" />'+'<button class="btn small x" id="photoUp">Wyślij</button>';
     cp.appendChild(up);
     cp.appendChild(listEditor('photos',[{string:true,label:'URL lub ścieżka/uploads/...'}], function(){ return ''; }));
     p.appendChild(cp);
@@ -262,10 +291,12 @@ export function adminHtml(): string {
     var p=document.createElement('div');
     var c=card('Zmiana hasła administratora');
     c.innerHTML += '<p class="muted">Nowy hash bcrypt zostanie zapisany do pliku <code>.env</code> (ADMIN_PASSWORD_HASH). Hasło nigdy nie jest przechowywane jawnie.</p>';
-    var l=document.createElement('label'); l.textContent='Nowe hasło (min. 8 znaków)'; c.appendChild(l);
-    var inp=document.createElement('input'); inp.type='password'; inp.id='newpw'; c.appendChild(inp);
+    var l0=document.createElement('label'); l0.textContent='Obecne hasło'; c.appendChild(l0);
+    var cur=document.createElement('input'); cur.type='password'; cur.id='curpw'; cur.autocomplete='current-password'; c.appendChild(cur);
+    var l=document.createElement('label'); l.textContent='Nowe hasło (min. 12 znaków)'; c.appendChild(l);
+    var inp=document.createElement('input'); inp.type='password'; inp.id='newpw'; inp.autocomplete='new-password'; c.appendChild(inp);
     var b=document.createElement('button'); b.className='btn primary small'; b.style.marginTop='10px'; b.textContent='Zmień hasło';
-    b.onclick=function(){ var v=document.getElementById('newpw').value; if(v.length<8){ toast('Hasło min. 8 znaków', true); return; } api('/api/password',{method:'POST',body:JSON.stringify({newPassword:v})}).then(function(){ inp.value=''; toast('Hasło zmienione'); }).catch(function(e){ toast(e.message,true); }); };
+    b.onclick=function(){ var cv=cur.value; var v=inp.value; if(v.length<12){ toast('Hasło min. 12 znaków', true); return; } api('/api/password',{method:'POST',body:JSON.stringify({currentPassword:cv,newPassword:v})}).then(function(){ cur.value=''; inp.value=''; toast('Hasło zmienione, inne sesje wylogowane'); }).catch(function(e){ toast(e.message,true); }); };
     c.appendChild(b);
     p.appendChild(c);
 
@@ -303,7 +334,7 @@ export function adminHtml(): string {
   function uploadPhoto(){
     var f=document.getElementById('photoFile'); if(!f.files || !f.files[0]){ toast('Wybierz plik', true); return; }
     var fd=new FormData(); fd.append('photo', f.files[0]);
-    fetch('/api/upload',{method:'POST',body:fd,credentials:'same-origin'}).then(function(r){ return r.json(); }).then(function(j){
+    fetch('/api/upload',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-Requested-With':'gazetka'}}).then(function(r){ return r.json(); }).then(function(j){
       if(j.url){ cfg.photos.push(j.url); renderActive(); toast('Dodano zdjęcie'); } else { toast(j.error||'Błąd uploadu', true); }
     }).catch(function(){ toast('Błąd uploadu', true); });
   }

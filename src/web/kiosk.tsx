@@ -1,6 +1,20 @@
 // Wejście podglądu w przeglądarce: ten sam ekran co w kiosku, ale bez Electrona.
 // Zamiast IPC config pochodzi z przykładowych danych, a strona-rama (index.html)
 // steruje zegarem, alarmem i motywem przez postMessage.
+//
+// Jak to się łączy:
+// - web/kiosk.html ładuje ten plik; web/index.html (src/web/shell.ts) osadza
+//   kiosk.html w <iframe> i skaluje go do okna.
+// - window.gazetka niżej to atrapa API z electron/preload.ts (ten sam typ
+//   GazetkaApi), więc <App /> działa bez zmian.
+// - Protokół postMessage (tylko ten sam origin):
+//     rama -> kiosk: { type: 'gazetka-demo', mode?, alarm?, theme? }
+//     kiosk -> rama: { type: 'gazetka-demo-state', mode, alarm, theme }
+//   po każdej zmianie, żeby rama podświetliła aktywne przyciski.
+// - Parametry URL kiosk.html (np. do zrzutów ekranu bez ramy):
+//     ?mode=lesson|break|longBreak|beforeSchool|afterSchool|weekend|ferie|live
+//     &theme=dark|light|auto   &alarm=1
+// - Tryb przesuwa zegar przez setClockTarget() (src/util/clock.ts).
 
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -69,7 +83,7 @@ window.gazetka = {
       listeners.delete(cb);
     };
   },
-  getAdminInfo: async () => ({ port: 8137, urls: [] }),
+  getAdminInfo: async () => ({ port: 8137, protocol: 'http' as const }),
 };
 
 window.addEventListener('message', (e: MessageEvent) => {

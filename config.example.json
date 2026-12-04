@@ -1,8 +1,8 @@
 {
-  "_comment": "Gazetka Górka — PRZYKŁADOWA konfiguracja. Skopiuj do config.json (w userData lub obok aplikacji). Realny config.json jest w .gitignore. Wszystkie dane poniżej są przykładowe.",
+  "_comment": "Gazetka Górka: PRZYKŁADOWA konfiguracja. Skopiuj do config.json (w userData lub obok aplikacji). Realny config.json jest w .gitignore. Wszystkie dane poniżej są przykładowe.",
   "_commentSchedule": "Plan dzwonków edytuje się w panelu admina. Klucze 1..7 = dzień tygodnia (1=poniedziałek ... 7=niedziela). Każda lekcja: {nr, start 'HH:MM', koniec 'HH:MM'}. Przerwy liczone z luk między lekcjami. L9 (14:55-15:40) domyślnie wyłączona.",
   "school": {
-    "name": "Technikum — Górka, Rabka-Zdrój",
+    "name": "Technikum Górka, Rabka-Zdrój",
     "shortName": "Gazetka Górka"
   },
   "location": {
@@ -67,17 +67,18 @@
   "lessonNames": {
     "_comment": "Opcjonalny plan przedmiotów. Klucz = dzień tygodnia, potem nr lekcji -> nazwa. Brak wpisu => pokazuje 'Lekcja N'."
   },
+  "_commentDates": "Daty poniżej (holidays, freePeriods, importantDates, events) to PRZYKŁAD dla roku szkolnego 2026/2027. Przed wdrożeniem podmień je na kalendarz szkoły: ferie zimowe zależą od województwa, termin matur podaje CKE, dni wolne ustala dyrektor.",
   "holidays": [
-    { "date": "2026-06-04", "name": "Boże Ciało" },
-    { "date": "2026-06-05", "name": "Dzień wolny od zajęć" }
+    { "date": "2027-05-27", "name": "Boże Ciało" },
+    { "date": "2027-05-28", "name": "Dzień wolny od zajęć" }
   ],
   "daysOff": [],
   "freePeriods": [
     { "name": "Ferie zimowe", "from": "2027-01-18", "to": "2027-01-31" }
   ],
   "importantDates": {
-    "schoolYearEnd": "2026-06-26",
-    "summerBreakStart": "2026-06-27",
+    "schoolYearEnd": "2027-06-25",
+    "summerBreakStart": "2027-06-26",
     "winterBreakStart": "2027-01-18",
     "maturaStart": "2027-05-04"
   },
@@ -89,7 +90,7 @@
   "photos": [],
   "birthdays": [],
   "events": [
-    { "name": "Zakończenie roku szkolnego", "date": "2026-06-26", "time": "09:00" }
+    { "name": "Zakończenie roku szkolnego", "date": "2027-06-25", "time": "09:00" }
   ],
   "qrCodes": [],
   "wordOfDay": {
@@ -98,7 +99,7 @@
   },
   "facts": [
     "Rabka-Zdrój leży na wysokości ok. 500 m n.p.m. w Beskidzie Wyspowym i Gorcach.",
-    "Inter to krój pisma zaprojektowany specjalnie z myślą o czytelności na ekranach."
+    "Turbacz (1310 m n.p.m.) to najwyższy szczyt Gorców."
   ],
   "anagrams": [
     { "answer": "RABKA", "hint": "Nasze uzdrowiskowe miasto" },
