@@ -205,3 +205,59 @@ describe('buildSlides', () => {
     expect(buildSlides({ config: off, news: [], photos: [{ src: 'a.jpg' }], now }).map((s) => s.kind)).toEqual(['ogloszenie']);
   });
 });
+
+describe('buildSlides: kolejność, ukryte wpisy, social media', () => {
+  const base = cfg({
+    announcements: [{ id: 'a', text: 'Andrzejki.\nDyskoteka o 16:00.', urgent: false }],
+    wordOfDay: { word: 'Eudajmonia', definition: 'Szczęście.' },
+    facts: [],
+  });
+  const kinds = (c: AppConfig, items: SchoolNewsItem[] = []) => buildSlides({ config: c, news: items, photos: [], now }).map((s) => s.kind);
+
+  it('panele idą w kolejności z panelu admina', () => {
+    const order = ['slowo', 'ogloszenie', ...base.panelOrder.filter((p) => p !== 'slowo' && p !== 'ogloszenie')];
+    expect(kinds({ ...base, panelOrder: order as AppConfig['panelOrder'] })).toEqual(['slowo', 'ogloszenie']);
+    expect(kinds(base)).toEqual(['ogloszenie', 'slowo']);
+  });
+
+  it('ukryty wpis i wyłączone aktualności wypadają', () => {
+    const items = [news(1), news(2)];
+    const keys = buildSlides({ config: { ...base, hiddenNews: [1] }, news: items, photos: [], now }).map((s) => s.key);
+    expect(keys).toEqual(['news-2', 'ogl-a', 'slowo']);
+    expect(kinds({ ...base, tiles: { ...base.tiles, news: false } }, items)).toEqual(['ogloszenie', 'slowo']);
+    expect(kinds({ ...base, tiles: { ...base.tiles, announcements: false } })).toEqual(['slowo']);
+  });
+
+  it('Instagram tylko z nazwą konta; bez własnych zdjęć bierze zdjęcia z aktualności', () => {
+    const withImg = { ...news(5), localImage: '/uploads/news/5.jpg' };
+    expect(kinds({ ...base, instagram: { handle: '', caption: '', photos: [] } }, [withImg])).not.toContain('instagram');
+    const slides = buildSlides({
+      config: { ...base, instagram: { handle: 'gorka', caption: '', photos: [] } },
+      news: [withImg],
+      photos: [{ src: 'photos/a.jpg' }],
+      now,
+      resolve: (s) => `http://kiosk${s}`,
+    });
+    const ig = slides.find((s) => s.kind === 'instagram');
+    expect(ig && ig.kind === 'instagram' && ig.photos.map((p) => p.src)).toEqual(['http://kiosk/uploads/news/5.jpg', 'photos/a.jpg']);
+  });
+
+  it('TikTok pokazuje najnowszy filmik z miniaturą z panelu', () => {
+    const slides = buildSlides({
+      config: { ...base, tiktok: { handle: 'gorka', videos: [{ url: 'https://www.tiktok.com/@gorka/video/1', title: 'Praga', thumbnail: '/uploads/tiktok/a.jpg' }, { url: 'https://www.tiktok.com/@gorka/video/0', title: 'Stary' }] } },
+      news: [],
+      photos: [],
+      now,
+      resolve: (s) => `http://kiosk${s}`,
+    });
+    const tt = slides.find((s) => s.kind === 'tiktok');
+    expect(tt).toMatchObject({ kind: 'tiktok', title: 'Praga', handle: 'gorka', thumbnail: 'http://kiosk/uploads/tiktok/a.jpg' });
+    expect(kinds({ ...base, tiktok: { handle: 'gorka', videos: [] } })).not.toContain('tiktok');
+  });
+
+  it('kalendarz niesie link do QR z configu', () => {
+    const c = cfg({ events: [{ name: 'Wigilie klasowe', date: '2026-12-22' }], calendarUrl: 'https://example.edu.pl/kalendarz' });
+    const k = buildSlides({ config: c, news: [], photos: [], now }).find((s) => s.kind === 'kalendarz');
+    expect(k).toMatchObject({ qrUrl: 'https://example.edu.pl/kalendarz' });
+  });
+});
