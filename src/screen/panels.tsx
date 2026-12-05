@@ -3,7 +3,7 @@
 
 import { type CSSProperties, useEffect, useMemo, useState } from 'react';
 import type { BirthdayRow, CalendarRow, Countdown, PhotoInput, SlideSpec } from '@lib/panels';
-import { anagramTiles, bindShortWords, scrambleWord, titleSize } from '@lib/panels';
+import { anagramTiles, bindShortWords, profileUrl, scrambleWord, titleSize } from '@lib/panels';
 import type { SchoolNewsItem } from '@lib/schoolNews';
 import gorce1 from '../assets/patterns/gorce-1.svg';
 import gorce2 from '../assets/patterns/gorce-2.svg';
@@ -112,14 +112,27 @@ function OgloszeniePanel({ title, body, page }: PanelProps & { title: string; bo
 }
 
 // ── najbliższe terminy ──
-function KalendarzPanel({ rows, page }: PanelProps & { rows: CalendarRow[] }) {
+function KalendarzPanel({ rows, qrUrl, page }: PanelProps & { rows: CalendarRow[]; qrUrl: string }) {
   const t = PANEL_THEME.kalendarz;
+  const qr = useQr(qrUrl || undefined, t.ink, t.bg);
   return (
     <>
       <img className="gg-drift" src={warstwice} alt="" aria-hidden style={{ position: 'absolute', left: -200, top: -260, width: 2400, height: 1500 }} />
       <div style={CONTENT}>
         <Kicker label="Kalendarz szkolny" page={page} color={t.muted} accent={t.accent} />
-        <Words text="Co nas czeka." step={0.08} style={{ fontSize: 120, fontWeight: 900, lineHeight: 1, letterSpacing: '-0.03em', marginTop: 20 }} />
+        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 48, marginTop: 20 }}>
+          <Words text="Co nas czeka." step={0.08} style={{ fontSize: 120, fontWeight: 900, lineHeight: 1, letterSpacing: '-0.03em' }} />
+          {qrUrl && qr && (
+            <div className="gg-pop" style={{ display: 'flex', alignItems: 'center', gap: 20, flex: 'none', transformOrigin: 'right center' }}>
+              <div style={{ fontSize: 24, fontWeight: 500, lineHeight: 1.35, color: t.muted, textAlign: 'right' }}>
+                Pełny kalendarz
+                <br />
+                roku szkolnego
+              </div>
+              <img src={qr} alt="Kod QR do kalendarza roku szkolnego" style={{ width: 120, height: 120, display: 'block' }} />
+            </div>
+          )}
+        </div>
         <div className="gg-draw" style={{ height: 3, background: t.ink, marginTop: 40 }} />
         {rows.map((r, i) => (
           <div className="gg-row" key={i} style={{ display: 'flex', alignItems: 'baseline', gap: 48, padding: '20px 0', borderBottom: '1.5px solid #D3CAB8', animationDelay: `${(0.8 + i * 0.09).toFixed(2)}s` }}>
@@ -130,6 +143,77 @@ function KalendarzPanel({ rows, page }: PanelProps & { rows: CalendarRow[] }) {
             <div style={{ fontSize: 34, fontWeight: 700, color: r.inDays <= 2 ? t.accent : t.muted }}>{r.when}</div>
           </div>
         ))}
+      </div>
+    </>
+  );
+}
+
+// ── Instagram szkoły: 4 zdjęcia wskakują po kolei, QR do profilu ──
+function InstagramPanel({ handle, caption, photos, page }: PanelProps & { handle: string; caption: string; photos: PhotoInput[] }) {
+  const t = PANEL_THEME.instagram;
+  const qr = useQr(profileUrl('instagram', handle), t.bg, t.ink);
+  const name = `@${handle}`;
+  return (
+    <>
+      <Rosette style={{ left: -300, bottom: -520, width: 1000, height: 1000 }} opacity={0.1} invert />
+      <div style={{ ...COLUMN, width: 860 }}>
+        <Kicker label="Instagram" page={page} color={t.muted} accent={t.accent} />
+        <Words text={name} step={0.07} style={{ fontSize: name.length <= 18 ? 100 : 76, fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.03em', marginTop: 28, wordBreak: 'break-all' }} />
+        <p className="gg-up" style={{ margin: '36px 0 0', fontSize: 44, fontWeight: 500, lineHeight: 1.3, color: t.muted, maxWidth: 760, animationDelay: '0.8s' }}>
+          {bindShortWords(caption || 'Zdjęcia z wycieczek, zawodów i akademii. Obserwuj, żeby nic cię nie ominęło.')}
+        </p>
+        {qr && (
+          <div className="gg-pop" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 28, transformOrigin: 'left center', animationDelay: '1.4s' }}>
+            <img src={qr} alt="Kod QR do profilu na Instagramie" style={{ width: 170, height: 170, display: 'block' }} />
+            <div style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.35, color: t.muted }}>
+              Zeskanuj aparatem
+              <br />w telefonie
+            </div>
+          </div>
+        )}
+      </div>
+      <div style={{ position: 'absolute', left: 1080, top: 88, width: 744, height: 744, display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateRows: 'repeat(2, minmax(0, 1fr))', gap: 14 }}>
+        {photos.slice(0, 4).map((p, i) => (
+          <div className="gg-pop" key={i} style={{ overflow: 'hidden', background: '#3A2A3F', animationDelay: `${(0.55 + i * 0.15).toFixed(2)}s` }}>
+            <img src={p.src} alt={p.caption ?? ''} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ── TikTok: pionowy filmik (miniatura) wskakuje z dołu na rozmytym tle ──
+function TiktokPanel({ handle, url, title, thumbnail, page, perSeconds }: PanelProps & { handle: string; url: string; title: string; thumbnail?: string }) {
+  const t = PANEL_THEME.tiktok;
+  const qr = useQr(url, t.bg, t.ink);
+  const head = title.length > 70 ? `${title.slice(0, 68).replace(/\s+\S*$/, '')}…` : title;
+  return (
+    <>
+      {thumbnail && <img className="gg-kb" src={thumbnail} alt="" aria-hidden style={{ position: 'absolute', left: '-10%', top: '-10%', width: '120%', height: '120%', objectFit: 'cover', filter: 'blur(48px) brightness(0.42)' }} />}
+      <div style={{ ...COLUMN, width: 980 }}>
+        <Kicker label={handle ? 'Górka na TikToku' : 'TikTok'} page={page} color={t.muted} accent={t.accent} />
+        <Words text={head} start={0.6} step={0.08} style={{ fontSize: titleSize(head, [104, 88, 68]), fontWeight: 800, lineHeight: 1.02, letterSpacing: '-0.03em', marginTop: 28 }} />
+        {qr && (
+          <div className="gg-pop" style={{ marginTop: 'auto', display: 'flex', alignItems: 'center', gap: 28, transformOrigin: 'left center', animationDelay: '1.4s' }}>
+            <img src={qr} alt="Kod QR do filmiku" style={{ width: 170, height: 170, display: 'block' }} />
+            <div style={{ fontSize: 28, fontWeight: 500, lineHeight: 1.35, color: t.muted }}>
+              Cały filmik
+              <br />
+              {handle ? `na @${handle}` : 'na TikToku'}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="gg-phone" style={{ position: 'absolute', left: 1236, top: 64, width: 445, height: 792, overflow: 'hidden', background: '#000', borderRadius: 22 }}>
+        {thumbnail ? (
+          <img className="gg-kb" src={thumbnail} alt={title} style={{ ...FILL, width: '100%', height: '100%', objectFit: 'cover' }} />
+        ) : (
+          <div style={{ ...FILL, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 40, fontWeight: 800, color: t.accent }}>TikTok</div>
+        )}
+        <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 6, background: 'rgba(255,255,255,0.3)' }}>
+          <div className="gg-progress" style={{ height: '100%', background: '#FFFFFF', animationDuration: `${perSeconds}s` }} />
+        </div>
       </div>
     </>
   );
@@ -330,7 +414,11 @@ export function PanelContent({ spec, ...p }: PanelProps & { spec: SlideSpec }) {
     case 'ogloszenie':
       return <OgloszeniePanel {...p} title={spec.title} body={spec.body} />;
     case 'kalendarz':
-      return <KalendarzPanel {...p} rows={spec.rows} />;
+      return <KalendarzPanel {...p} rows={spec.rows} qrUrl={spec.qrUrl} />;
+    case 'instagram':
+      return <InstagramPanel {...p} handle={spec.handle} caption={spec.caption} photos={spec.photos} />;
+    case 'tiktok':
+      return <TiktokPanel {...p} handle={spec.handle} url={spec.url} title={spec.title} thumbnail={spec.thumbnail} />;
     case 'odliczanie':
       return <OdliczaniePanel {...p} countdown={spec.countdown} />;
     case 'slowo':
@@ -356,5 +444,7 @@ export function slideImage(spec: SlideSpec | undefined, adminBase: string): stri
   if (spec.kind === 'news') return spec.item.localImage ? resolveAsset(spec.item.localImage, adminBase) : spec.item.imageUrl;
   if (spec.kind === 'okolica') return spec.photo.src;
   if (spec.kind === 'ciekawostka') return spec.photo?.src;
+  if (spec.kind === 'tiktok') return spec.thumbnail;
+  if (spec.kind === 'instagram') return spec.photos[0]?.src;
   return undefined;
 }

@@ -64,14 +64,14 @@ export default function App() {
   const dayKey = now.toDateString();
   const slides = useMemo(() => {
     if (!config) return [];
-    const all = buildSlides({ config, news, photos, now });
+    const all = buildSlides({ config, news, photos, now, resolve: (src) => resolveAsset(src, adminBase) });
     if (demo.panel) {
       const one = all.filter((s) => s.kind === demo.panel || s.key === demo.panel).slice(0, 1);
       if (one.length) return one;
     }
     return all;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config, news, photos, dayKey]);
+  }, [config, news, photos, dayKey, adminBase]);
 
   if (!config || !state) return <Loading />;
 

@@ -21,7 +21,7 @@ import {
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DEFAULT_CONFIG, loadConfigFile } from '../lib/config';
-import type { AppConfig } from '../lib/types';
+import type { AppConfig, ScreenCommand, ScreenReport } from '../lib/types';
 import { buildAllowList, createAdminServer, DEFAULT_ALLOWED_CIDRS, getLanUrls } from './server';
 import { createNewsSync, type NewsSync } from './newsSync';
 import { SCHOOL_WP_BASE } from '../lib/schoolNews';
@@ -127,6 +127,17 @@ let currentConfig: AppConfig = DEFAULT_CONFIG;
 let mainWindow: BrowserWindow | null = null;
 let watcher: FSWatcher | null = null;
 let newsSync: NewsSync | null = null;
+/** Ostatni sygnał z ekranu (co pokazuje) i kiedy przyszedł. */
+let screenState: (ScreenReport & { at: number }) | null = null;
+
+/** Sygnał z renderera: tylko znane pola i krótkie teksty. */
+function readScreenReport(v: unknown): ScreenReport | null {
+  if (!v || typeof v !== 'object') return null;
+  const o = v as Record<string, unknown>;
+  const s = (x: unknown) => (typeof x === 'string' ? x.slice(0, 120) : '');
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : 0);
+  return { kind: s(o.kind), key: s(o.key), page: s(o.page), paused: o.paused === true, slides: n(o.slides), perSeconds: n(o.perSeconds) };
+}
 
 // ── Pojedyncza instancja ────────────────────────────────────────────────────
 if (!app.requestSingleInstanceLock()) {
@@ -266,6 +277,11 @@ app.whenReady().then(() => {
     urls: getLanUrls(ADMIN_PORT, ADMIN_PROTOCOL),
   }));
   ipcMain.handle('news:get', () => newsSync?.getState() ?? null);
+  ipcMain.on('screen:state', (e, raw) => {
+    if (!mainWindow || e.sender !== mainWindow.webContents) return;
+    const report = readScreenReport(raw);
+    if (report) screenState = { ...report, at: Date.now() };
+  });
 
   // Kiosk ładuje wgrane zdjęcia z https://localhost:<port>. Przy własnym
   // (self-signed) certyfikacie akceptujemy WYŁĄCZNIE ten jeden certyfikat i
@@ -308,6 +324,20 @@ app.whenReady().then(() => {
       broadcastConfig();
     },
     news: newsSync,
+    screen: {
+      getState: () => (screenState ? { ...screenState, ageSeconds: Math.round((Date.now() - screenState.at) / 1000) } : null),
+      capture: async () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return null;
+        const img = await mainWindow.webContents.capturePage();
+        if (img.isEmpty()) return null;
+        return img.resize({ width: 960, quality: 'good' }).toJPEG(72);
+      },
+      command: (cmd: ScreenCommand) => {
+        if (!mainWindow || mainWindow.isDestroyed()) return false;
+        mainWindow.webContents.send('screen:command', cmd);
+        return true;
+      },
+    },
   });
   if (tlsBroken) {
     console.error('[main] Panel admina NIE wystartował: popraw ADMIN_TLS_CERT / ADMIN_TLS_KEY w .env.');

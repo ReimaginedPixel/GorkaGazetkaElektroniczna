@@ -1,7 +1,15 @@
 name: Podgląd na GitHub Pages
 
-# Wersja przeglądarkowa ekranu (bez Electrona, dane z src/demo/demo.ts).
-# Pull request: tylko testy i build. Push na main: testy, build i publikacja.
+# Wersja przeglądarkowa ekranu (bez Electrona, przykładowe dane z src/web).
+#
+# Każde uruchomienie: testy, build i testowa gazetka do pobrania jako artefakt
+# "gazetka-testowa" (rozpakuj i otwórz index.html przez dowolny serwer HTTP).
+# Push na main albo ręczne uruchomienie (Actions -> Run workflow, dowolna
+# gałąź): dodatkowo publikacja na GitHub Pages.
+#
+# Pages trzeba raz włączyć w repozytorium: Settings -> Pages -> Source:
+# GitHub Actions. Dopóki nie jest włączone, workflow kończy się na zielono
+# z artefaktem i ostrzeżeniem w podsumowaniu zamiast czerwonego błędu.
 
 on:
   push:
@@ -15,6 +23,8 @@ jobs:
     permissions:
       contents: read
       pages: read
+    outputs:
+      pages: ${{ steps.pages.outcome == 'success' }}
     env:
       # testy i build strony nie potrzebują binarki Electrona (~100 MB)
       ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
@@ -29,16 +39,52 @@ jobs:
       - run: npm test
       - run: npm run build:web
 
-      - if: github.event_name != 'pull_request'
+      - name: Testowa gazetka do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: gazetka-testowa
+          path: dist-web
+          retention-days: 14
+
+      - name: Sprawdź, czy Pages jest włączone
+        id: pages
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
         uses: actions/configure-pages@v5
 
-      - if: github.event_name != 'pull_request'
+      - if: github.event_name != 'pull_request' && steps.pages.outcome == 'success'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist-web
 
+      - name: Podsumowanie
+        if: always()
+        env:
+          PAGES: ${{ steps.pages.outcome }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          {
+            echo "### Testowa gazetka"
+            echo
+            echo "Build z gałęzi \`${GITHUB_REF_NAME}\` jest w artefakcie **gazetka-testowa** (na dole tej strony)."
+            echo "Po pobraniu: rozpakuj i uruchom \`npx serve\` albo \`python3 -m http.server\` w tym folderze."
+            echo
+            if [ "$EVENT" = "pull_request" ]; then
+              echo "Pull request: bez publikacji na Pages."
+            elif [ "$PAGES" = "success" ]; then
+              echo "Publikacja na GitHub Pages: tak (link w kroku deploy)."
+            else
+              echo "> [!WARNING]"
+              echo "> GitHub Pages nie jest włączone w tym repozytorium, więc nic nie zostało opublikowane."
+              echo "> Włącz raz: **Settings → Pages → Source: GitHub Actions**, potem uruchom ten workflow ponownie."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT" != "pull_request" ] && [ "$PAGES" != "success" ]; then
+            echo "::warning title=GitHub Pages wyłączone::Włącz Settings -> Pages -> Source: GitHub Actions. Testowa gazetka jest w artefakcie gazetka-testowa."
+          fi
+
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && needs.build.outputs.pages == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
