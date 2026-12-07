@@ -13,16 +13,18 @@
 //   po każdej zmianie, żeby rama podświetliła aktywne przyciski.
 // - Parametry URL kiosk.html (np. do zrzutów ekranu bez ramy):
 //     ?mode=lesson|break|longBreak|beforeSchool|afterSchool|weekend|ferie|live
-//     &theme=dark|light|auto   &alarm=1
+//     &theme=dark|light|auto   &alarm=1   &panel=instagram (tylko ten panel)
 // - Tryb przesuwa zegar przez setClockTarget() (src/util/clock.ts).
 
+import '@fontsource-variable/schibsted-grotesk';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { fetchSchoolNews, SCHOOL_WP_BASE, type NewsSyncState } from '@lib/schoolNews';
 import type { AppConfig } from '@lib/types';
 import App from '../App';
-import { offlineNews } from '../demo/demo';
+import { demo, offlineNews } from '../demo/demo';
 import '../index.css';
+import '../styles/motion.css';
 import { setClockTarget } from '../util/clock';
 import { buildDemoConfig } from './demoConfig';
 import { DEMO_MODES, demoTarget, initialMode, type DemoMode } from './demoStates';
@@ -39,6 +41,9 @@ const base = buildDemoConfig();
 const params = new URLSearchParams(location.search);
 const paramMode = params.get('mode') as DemoMode | null;
 const paramTheme = params.get('theme') as ThemeChoice | null;
+
+// jeden panel w pętli (zrzuty do README i propozycji)
+demo.panel = params.get('panel');
 
 const state: DemoState = {
   mode: paramMode && DEMO_MODES.includes(paramMode) ? paramMode : initialMode(base),
@@ -110,6 +115,9 @@ window.gazetka = {
     return () => newsListeners.delete(cb);
   },
   getAdminInfo: async () => ({ port: 8137, protocol: 'http' as const, urls: [] }),
+  // w podglądzie nie ma panelu admina, więc nikt nie wysyła poleceń
+  onScreenCommand: () => () => {},
+  reportScreen: () => {},
 };
 
 window.addEventListener('message', (e: MessageEvent) => {

@@ -79,6 +79,12 @@ export interface ThemeConfig {
 }
 
 export interface TilesConfig {
+  /** Aktualności ze strony szkoły (co drugi slajd). */
+  news: boolean;
+  /** Ogłoszenia z panelu (pilne pokazują się zawsze). */
+  announcements: boolean;
+  instagram: boolean;
+  tiktok: boolean;
   photos: boolean;
   wordOfDay: boolean;
   fact: boolean;
@@ -113,6 +119,72 @@ export interface LocationConfig {
   timezone: string;
 }
 
+/**
+ * Rodzaje paneli w kolejności z panelu admina. Aktualności nie mają tu
+ * miejsca w kolejce: wskakują co drugi slajd między pozostałe.
+ */
+export const PANEL_IDS = [
+  'news',
+  'ogloszenie',
+  'kalendarz',
+  'instagram',
+  'odliczanie',
+  'tiktok',
+  'slowo',
+  'ciekawostka',
+  'okolica',
+  'anagram',
+  'urodziny',
+  'qr',
+] as const;
+
+export type PanelId = (typeof PANEL_IDS)[number];
+
+/** Polecenie z panelu admina dla ekranu na korytarzu. */
+export type ScreenCommand =
+  | { type: 'prev' }
+  | { type: 'next' }
+  | { type: 'pause'; paused: boolean }
+  | { type: 'show'; panel: PanelId };
+
+/** Co ekran pokazuje teraz (wysyła co kilka sekund, panel admina z tego ma sygnał). */
+export interface ScreenReport {
+  kind: string;
+  key: string;
+  /** "03 / 14". */
+  page: string;
+  paused: boolean;
+  slides: number;
+  perSeconds: number;
+}
+
+/** Instagram szkoły: profil + do 4 zdjęć wybranych w panelu. */
+export interface InstagramConfig {
+  /** Nazwa konta bez @, np. "gorka_oficjalnie". Pusta = panel się nie pokazuje. */
+  handle: string;
+  /** Opis pod nazwą konta. */
+  caption: string;
+  /** Zdjęcia (wgrane w panelu albo adresy). Puste = zdjęcia z aktualności. */
+  photos: string[];
+}
+
+export interface TiktokVideo {
+  url: string;
+  title: string;
+  /** Miniatura zapisana lokalnie (/uploads/tiktok/...) albo adres. */
+  thumbnail?: string;
+  author?: string;
+  /** ISO, kiedy dodano w panelu. */
+  addedAt?: string;
+}
+
+export interface TiktokConfig {
+  /** Nazwa konta bez @ (do podpisu i linku do profilu). */
+  handle: string;
+  /** Najnowszy na początku; ekran pokazuje pierwszy. */
+  videos: TiktokVideo[];
+}
+
 export interface AppConfig {
   school: { name: string; shortName: string };
   location: LocationConfig;
@@ -134,6 +206,14 @@ export interface AppConfig {
   anagrams: Anagram[];
   theme: ThemeConfig;
   story: { intervalSeconds: number };
+  /** Kolejność paneli na ekranie (patrz PANEL_IDS). */
+  panelOrder: PanelId[];
+  /** Id wpisów ze strony szkoły ukrytych w panelu. */
+  hiddenNews: number[];
+  instagram: InstagramConfig;
+  tiktok: TiktokConfig;
+  /** Link do pełnego kalendarza (QR na slajdzie kalendarza). Pusty = bez QR. */
+  calendarUrl: string;
   tiles: TilesConfig;
   statusBar: StatusBarConfig;
 }

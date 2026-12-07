@@ -3,7 +3,7 @@
 // dzisiejszego dnia, żeby podgląd nigdy się nie "zestarzał".
 
 import { DEFAULT_SCHEDULE } from '@lib/schedule';
-import type { AppConfig, LessonNamesMap } from '@lib/types';
+import { type AppConfig, type LessonNamesMap, PANEL_IDS } from '@lib/types';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -121,7 +121,27 @@ export function buildDemoConfig(today = new Date()): AppConfig {
     ],
     theme: { auto: true, mode: 'dark', darkAfterHour: 19, lightAfterHour: 7 },
     story: { intervalSeconds: 9 },
+    panelOrder: [...PANEL_IDS],
+    hiddenNews: [],
+    // Instagram i TikTok w podglądzie: bez zdjęć uczniów, tylko zdjęcia okolicy
+    // z Wikimedia Commons (zdjęcia z Instagrama wybiera się w panelu admina).
+    instagram: { handle: 'gorka_oficjalnie', caption: '', photos: [] },
+    tiktok: {
+      handle: 'gorka_oficjalnie',
+      videos: [
+        {
+          url: 'https://www.tiktok.com/@gorka_oficjalnie',
+          title: 'Zimowe wyjście na Turbacz.',
+          thumbnail: 'photos/turbacz-zima.jpg',
+        },
+      ],
+    },
+    calendarUrl: 'https://lo2rabka.nowotarski.edu.pl/',
     tiles: {
+      news: true,
+      announcements: true,
+      instagram: true,
+      tiktok: true,
       photos: true,
       wordOfDay: true,
       fact: true,

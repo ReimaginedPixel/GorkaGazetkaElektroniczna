@@ -9,7 +9,7 @@
 
 import { daysBetween, pluralPl } from './format';
 import type { SchoolNewsItem } from './schoolNews';
-import type { AppConfig } from './types';
+import type { AppConfig, PanelId } from './types';
 
 export interface PhotoInput {
   src: string;
@@ -20,7 +20,9 @@ export interface PhotoInput {
 export type SlideSpec =
   | { key: string; kind: 'news'; item: SchoolNewsItem }
   | { key: string; kind: 'ogloszenie'; title: string; body: string }
-  | { key: string; kind: 'kalendarz'; rows: CalendarRow[] }
+  | { key: string; kind: 'kalendarz'; rows: CalendarRow[]; qrUrl: string }
+  | { key: string; kind: 'instagram'; handle: string; caption: string; photos: PhotoInput[] }
+  | { key: string; kind: 'tiktok'; handle: string; url: string; title: string; thumbnail?: string }
   | { key: string; kind: 'odliczanie'; countdown: Countdown }
   | { key: string; kind: 'slowo'; word: string; definition: string }
   | { key: string; kind: 'ciekawostka'; fact: string; photo: PhotoInput | null }
@@ -182,71 +184,93 @@ export interface BuildInput {
   now: Date;
   /** Ile aktualności naraz (najnowsze). */
   newsLimit?: number;
+  /** Adres pliku z panelu (/uploads/...) dla ekranu. Domyślnie bez zmian. */
+  resolve?: (src: string) => string;
+}
+
+/** Link do profilu z samej nazwy konta. */
+export function profileUrl(service: 'instagram' | 'tiktok', handle: string): string {
+  return service === 'instagram' ? `https://www.instagram.com/${handle}/` : `https://www.tiktok.com/@${handle}`;
+}
+
+/** Zdjęcie aktualności jako PhotoInput (lokalna kopia ma pierwszeństwo). */
+function newsPhoto(item: SchoolNewsItem, resolve: (src: string) => string): PhotoInput | null {
+  const src = item.localImage ? resolve(item.localImage) : item.imageUrl;
+  return src ? { src, caption: item.title } : null;
 }
 
 /**
  * Kolejność slajdów: aktualności co drugi slajd, między nimi reszta paneli
- * przeplatana po rodzajach (ogłoszenie, kalendarz, odliczanie, słowo dnia,
- * ciekawostka, zdjęcie, anagram…), żeby dwa podobne nie szły pod rząd.
+ * w kolejności ustawionej w panelu admina (config.panelOrder). Ukryte wpisy
+ * (config.hiddenNews) i wyłączone panele (config.tiles) wypadają.
  */
-export function buildSlides({ config, news, photos, now, newsLimit = 4 }: BuildInput): SlideSpec[] {
+export function buildSlides({ config, news, photos, now, newsLimit = 4, resolve = (x) => x }: BuildInput): SlideSpec[] {
   const t = config.tiles;
-  const groups: SlideSpec[][] = [];
+  const hidden = new Set(config.hiddenNews ?? []);
+  const visibleNews = news.filter((n) => !n.imageOnly && !hidden.has(n.id)).slice(0, newsLimit);
+  const byPanel: Partial<Record<PanelId, SlideSpec[]>> = {};
 
-  groups.push(
-    config.announcements
+  if (t.announcements !== false) {
+    byPanel.ogloszenie = config.announcements
       .filter((a) => !a.urgent && a.text.trim())
-      .map((a) => ({ key: `ogl-${a.id}`, kind: 'ogloszenie' as const, ...splitAnnouncement(a.text) })),
-  );
+      .map((a) => ({ key: `ogl-${a.id}`, kind: 'ogloszenie' as const, ...splitAnnouncement(a.text) }));
+  }
   if (t.events) {
     const rows = upcomingEvents(config, now);
-    if (rows.length) groups.push([{ key: 'kalendarz', kind: 'kalendarz', rows }]);
+    if (rows.length) byPanel.kalendarz = [{ key: 'kalendarz', kind: 'kalendarz', rows, qrUrl: config.calendarUrl ?? '' }];
+  }
+  const ig = config.instagram;
+  if (t.instagram !== false && ig?.handle) {
+    // bez wybranych zdjęć: zdjęcia z aktualności, a bez nich zdjęcia okolicy
+    const own = ig.photos.map((p) => ({ src: resolve(p) }));
+    const fallback = [...visibleNews.map((n) => newsPhoto(n, resolve)).filter((p): p is PhotoInput => !!p), ...photos];
+    const grid = [...own, ...fallback].filter((p, i, all) => all.findIndex((o) => o.src === p.src) === i).slice(0, 4);
+    if (grid.length) byPanel.instagram = [{ key: 'instagram', kind: 'instagram', handle: ig.handle, caption: ig.caption, photos: grid }];
   }
   if (t.counters) {
     const countdown = nextCountdown(config, now);
-    if (countdown) groups.push([{ key: 'odliczanie', kind: 'odliczanie', countdown }]);
+    if (countdown) byPanel.odliczanie = [{ key: 'odliczanie', kind: 'odliczanie', countdown }];
+  }
+  const tt = config.tiktok;
+  if (t.tiktok !== false && tt?.videos.length) {
+    const v = tt.videos[0];
+    byPanel.tiktok = [{ key: `tiktok-${v.url}`, kind: 'tiktok', handle: tt.handle || v.author || '', url: v.url, title: v.title, thumbnail: v.thumbnail ? resolve(v.thumbnail) : undefined }];
   }
   if (t.wordOfDay && config.wordOfDay?.word) {
-    groups.push([{ key: 'slowo', kind: 'slowo', word: config.wordOfDay.word, definition: config.wordOfDay.definition }]);
+    byPanel.slowo = [{ key: 'slowo', kind: 'slowo', word: config.wordOfDay.word, definition: config.wordOfDay.definition }];
   }
   if (t.fact) {
-    groups.push(
-      config.facts
-        .filter((f) => f.trim())
-        .map((fact, i) => ({ key: `fakt-${i}`, kind: 'ciekawostka' as const, fact, photo: photos.length ? photos[(i * 3 + 1) % photos.length] : null })),
-    );
+    byPanel.ciekawostka = config.facts
+      .filter((f) => f.trim())
+      .map((fact, i) => ({ key: `fakt-${i}`, kind: 'ciekawostka' as const, fact, photo: photos.length ? photos[(i * 3 + 1) % photos.length] : null }));
   }
   if (t.photos) {
-    groups.push(photos.map((photo, i) => ({ key: `foto-${i}`, kind: 'okolica' as const, photo })));
+    byPanel.okolica = photos.map((photo, i) => ({ key: `foto-${i}`, kind: 'okolica' as const, photo }));
   }
   if (t.anagram) {
-    groups.push(
-      config.anagrams
-        .filter((a) => a.answer.trim())
-        .map((a, i) => ({ key: `anagram-${i}`, kind: 'anagram' as const, answer: a.answer.trim().toUpperCase(), hint: a.hint ?? '' })),
-    );
+    byPanel.anagram = config.anagrams
+      .filter((a) => a.answer.trim())
+      .map((a, i) => ({ key: `anagram-${i}`, kind: 'anagram' as const, answer: a.answer.trim().toUpperCase(), hint: a.hint ?? '' }));
   }
   if (t.birthdays) {
     const people = upcomingBirthdays(config, now);
-    if (people.length) groups.push([{ key: 'urodziny', kind: 'urodziny', people }]);
+    if (people.length) byPanel.urodziny = [{ key: 'urodziny', kind: 'urodziny', people }];
   }
   if (t.qr) {
-    groups.push(
-      config.qrCodes
-        .filter((q) => q.enabled !== false && q.url)
-        .map((q, i) => ({ key: `qr-${i}`, kind: 'qr' as const, label: q.label, url: q.url })),
-    );
+    byPanel.qr = config.qrCodes
+      .filter((q) => q.enabled !== false && q.url)
+      .map((q, i) => ({ key: `qr-${i}`, kind: 'qr' as const, label: q.label, url: q.url }));
   }
 
-  // przeplot po rodzajach: pierwszy z każdej grupy, potem drugi z każdej…
+  // kolejność z panelu admina; w grupie kilka slajdów (np. ogłoszenia) idzie
+  // przeplotem: pierwszy z każdej grupy, potem drugi z każdej…
+  const groups = (config.panelOrder ?? []).map((id) => byPanel[id] ?? []).filter((g) => g.length);
   const others: SlideSpec[] = [];
   const longest = Math.max(0, ...groups.map((g) => g.length));
   for (let i = 0; i < longest; i++) for (const g of groups) if (g[i]) others.push(g[i]);
 
-  const newsSlides: SlideSpec[] = news
-    .filter((n) => !n.imageOnly)
-    .slice(0, newsLimit)
-    .map((item) => ({ key: `news-${item.id}`, kind: 'news', item }));
+  const newsSlides: SlideSpec[] =
+    t.news === false ? [] : visibleNews.map((item) => ({ key: `news-${item.id}`, kind: 'news', item }));
 
   const out: SlideSpec[] = [];
   let ni = 0;
@@ -256,6 +280,15 @@ export function buildSlides({ config, news, photos, now, newsLimit = 4 }: BuildI
   }
   while (ni < newsSlides.length) out.push(newsSlides[ni++]);
   return out;
+}
+
+/** Ile slajdów ma jedna pętla i ile trwa (do opisu w panelu admina). */
+export function loopLength(slides: number, perSeconds: number): string {
+  const secs = slides * perSeconds;
+  if (secs < 60) return `${secs} s`;
+  const m = Math.floor(secs / 60);
+  const r = secs % 60;
+  return r ? `${m} min ${r} s` : `${m} min`;
 }
 
 /** Słowa do animacji (wyjeżdżają po kolei). \n wymusza nową linię. */

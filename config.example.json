@@ -114,7 +114,17 @@
   "story": {
     "intervalSeconds": 11
   },
+  "_commentPanels": "Kolejność paneli (panelOrder) i przełączniki (tiles) ustawia się w panelu admina, zakładka Ekran. Aktualności wskakują co drugi slajd. Instagram pokazuje się tylko z nazwą konta (instagram.handle), TikTok tylko z dodanym filmikiem (link wklejony w panelu).",
+  "panelOrder": ["news", "ogloszenie", "kalendarz", "instagram", "odliczanie", "tiktok", "slowo", "ciekawostka", "okolica", "anagram", "urodziny", "qr"],
+  "hiddenNews": [],
+  "instagram": { "handle": "", "caption": "", "photos": [] },
+  "tiktok": { "handle": "", "videos": [] },
+  "calendarUrl": "",
   "tiles": {
+    "news": true,
+    "announcements": true,
+    "instagram": true,
+    "tiktok": true,
     "photos": true,
     "wordOfDay": true,
     "fact": true,

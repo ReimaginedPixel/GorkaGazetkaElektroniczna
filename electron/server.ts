@@ -29,9 +29,11 @@ import cookieParser from 'cookie-parser';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
+import { createRequire } from 'node:module';
 import { saveConfigFile } from '../lib/config';
-import type { AppConfig } from '../lib/types';
+import { PANEL_IDS, type AppConfig, type ScreenCommand } from '../lib/types';
 import { adminHtml } from './adminPage';
+import { fetchTiktokVideo, isTiktokUrl } from './tiktok';
 
 const COOKIE = 'gg_session';
 const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 godzin
@@ -83,6 +85,17 @@ export interface AdminServerOptions {
   onConfigSaved: (config: AppConfig) => void;
   /** Aktualności ze strony szkoły (opcjonalnie, testy serwera działają bez). */
   news?: { getState: () => unknown; syncNow: () => Promise<unknown> } | null;
+  /**
+   * Ekran na korytarzu (opcjonalnie, testy działają bez): co pokazuje,
+   * zrzut do podglądu w panelu i polecenia (poprzedni/następny, pauza, pokaż).
+   */
+  screen?: {
+    getState: () => unknown;
+    capture: () => Promise<Buffer | null>;
+    command: (cmd: ScreenCommand) => boolean;
+  } | null;
+  /** Pobieranie danych filmiku z TikToka (testy podstawiają atrapę). */
+  fetchTiktok?: typeof fetchTiktokVideo;
   /** Sieci, z których wolno łączyć się z panelem (CIDR). Domyślnie DEFAULT_ALLOWED_CIDRS. */
   allowedCidrs?: string[];
   /** Dodatkowe nazwy hosta (np. nazwa DNS kiosku), pod którymi panel ma odpowiadać. */
@@ -286,7 +299,8 @@ export function createAdminServer(opts: AdminServerOptions): {
     "default-src 'none'",
     `script-src 'sha256-${scriptHash}'`,
     "style-src 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
     "connect-src 'self'",
     "form-action 'self'",
     "base-uri 'none'",
@@ -378,6 +392,14 @@ export function createAdminServer(opts: AdminServerOptions): {
     legacyHeaders: false,
     keyGenerator: (req) => rateLimitKey(req.socket.remoteAddress),
   });
+  // Podgląd ekranu odpytuje stan i zrzut co 2–3 s (kilka kart naraz też musi się zmieścić).
+  const screenLimiter = rateLimit({
+    windowMs: 60 * 1000,
+    max: 240,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => rateLimitKey(req.socket.remoteAddress),
+  });
   const uploadLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 20,
@@ -423,6 +445,26 @@ export function createAdminServer(opts: AdminServerOptions): {
   app.get('/', (_req, res) => {
     res.set('Content-Security-Policy', PAGE_CSP);
     res.type('html').send(pageHtml);
+  });
+
+  // Krój panelu (Schibsted Grotesk z paczki fontsource), bez internetu i bez CDN.
+  const fontFiles: Record<string, string> = {};
+  try {
+    const req = typeof require === 'function' ? require : createRequire(import.meta.url);
+    for (const sub of ['latin', 'latin-ext']) {
+      fontFiles[`${sub}.woff2`] = req.resolve(`@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-${sub}-wght-normal.woff2`);
+    }
+  } catch {
+    // bez fontu panel używa kroju systemowego
+  }
+  app.get('/fonts/:name', (req, res) => {
+    const file = Object.hasOwn(fontFiles, req.params.name) ? fontFiles[req.params.name] : null;
+    if (!file) {
+      res.status(404).end();
+      return;
+    }
+    res.set('Cache-Control', 'public, max-age=604800');
+    res.type('font/woff2').sendFile(file);
   });
 
   // Statyczne zdjęcia (czytelne dla kiosku po LAN, to nie są sekrety).
@@ -530,6 +572,70 @@ export function createAdminServer(opts: AdminServerOptions): {
     } catch (err) {
       console.error('[admin] zmiana hasła nieudana:', err);
       res.status(500).json({ error: 'Nie udało się zmienić hasła.' });
+    }
+  });
+
+  // ── Ekran na korytarzu: stan, podgląd (zrzut JPEG) i sterowanie ──────────
+  app.get('/api/screen', screenLimiter, requireAuth, (_req, res) => {
+    res.json({ screen: opts.screen?.getState() ?? null });
+  });
+
+  // Zrzut jest drogi (GPU -> JPEG), więc najwyżej raz na 1,5 s, wspólny dla wszystkich.
+  let shot: { at: number; buf: Buffer } | null = null;
+  app.get('/api/screen.jpg', screenLimiter, requireAuth, async (_req, res) => {
+    if (!opts.screen) {
+      res.status(404).json({ error: 'Podgląd ekranu jest niedostępny.' });
+      return;
+    }
+    if (!shot || Date.now() - shot.at > 1500) {
+      const buf = await opts.screen.capture().catch(() => null);
+      if (buf) shot = { at: Date.now(), buf };
+    }
+    if (!shot) {
+      res.status(503).json({ error: 'Ekran jeszcze się nie załadował.' });
+      return;
+    }
+    res.set('Cache-Control', 'no-store');
+    res.type('image/jpeg').send(shot.buf);
+  });
+
+  app.post('/api/screen', requireAuth, (req, res) => {
+    const action = req.body?.action;
+    let cmd: ScreenCommand | null = null;
+    if (action === 'prev' || action === 'next') cmd = { type: action };
+    else if (action === 'pause' || action === 'resume') cmd = { type: 'pause', paused: action === 'pause' };
+    else if (action === 'show' && (PANEL_IDS as readonly string[]).includes(req.body?.panel)) cmd = { type: 'show', panel: req.body.panel };
+    if (!cmd) {
+      res.status(400).json({ error: 'Nieznane polecenie dla ekranu.' });
+      return;
+    }
+    if (!opts.screen?.command(cmd)) {
+      res.status(503).json({ error: 'Ekran nie odpowiada.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  // ── TikTok: link -> tytuł i miniatura (oEmbed), filmik na początek listy ──
+  app.post('/api/tiktok', uploadLimiter, requireAuth, async (req, res) => {
+    const url = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    if (!isTiktokUrl(url)) {
+      res.status(400).json({ error: 'To nie wygląda na link do TikToka.' });
+      return;
+    }
+    try {
+      const { video, warning } = await (opts.fetchTiktok ?? fetchTiktokVideo)(url, opts.uploadsDir);
+      const cfg = opts.getConfig();
+      const next = {
+        ...cfg,
+        tiktok: { ...cfg.tiktok, videos: [video, ...cfg.tiktok.videos.filter((v) => v.url !== video.url)] },
+      };
+      const normalized = saveConfigFile(opts.configPath, next);
+      opts.onConfigSaved(normalized);
+      res.json({ ok: true, config: normalized, video, warning });
+    } catch (err) {
+      console.error('[admin] dodanie filmiku nieudane:', err);
+      res.status(500).json({ error: 'Nie udało się dodać filmiku.' });
     }
   });
 

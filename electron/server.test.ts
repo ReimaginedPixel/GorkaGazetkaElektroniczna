@@ -409,3 +409,75 @@ describe('helpery bezpieczeństwa', () => {
     expect(sniffImageType(Buffer.from('<html><script>'))).toBeNull();
   });
 });
+
+describe('serwer admina: ekran na korytarzu', () => {
+  let t: TestServer;
+  let cookie: string;
+  const sent: unknown[] = [];
+  beforeAll(async () => {
+    t = await startServer({
+      screen: {
+        getState: () => ({ kind: 'kalendarz', page: '02 / 09', paused: false, ageSeconds: 1 }),
+        capture: async () => Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+        command: (cmd) => {
+          sent.push(cmd);
+          return true;
+        },
+      },
+    });
+    cookie = await login(t.base);
+  });
+
+  it('stan i zrzut tylko po zalogowaniu', async () => {
+    expect((await fetch(`${t.base}/api/screen`)).status).toBe(401);
+    expect((await fetch(`${t.base}/api/screen.jpg`)).status).toBe(401);
+    const st = await fetch(`${t.base}/api/screen`, { headers: { Cookie: cookie } });
+    expect((await st.json()).screen.kind).toBe('kalendarz');
+    const img = await fetch(`${t.base}/api/screen.jpg`, { headers: { Cookie: cookie } });
+    expect(img.headers.get('content-type')).toBe('image/jpeg');
+    expect(img.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('przekazuje tylko znane polecenia', async () => {
+    expect((await postJson(t.base, '/api/screen', { action: 'next' }, cookie)).status).toBe(200);
+    expect((await postJson(t.base, '/api/screen', { action: 'pause' }, cookie)).status).toBe(200);
+    expect((await postJson(t.base, '/api/screen', { action: 'show', panel: 'tiktok' }, cookie)).status).toBe(200);
+    expect((await postJson(t.base, '/api/screen', { action: 'show', panel: '../etc' }, cookie)).status).toBe(400);
+    expect((await postJson(t.base, '/api/screen', { action: 'reload' }, cookie)).status).toBe(400);
+    expect(sent).toEqual([{ type: 'next' }, { type: 'pause', paused: true }, { type: 'show', panel: 'tiktok' }]);
+  });
+
+  it('bez ekranu (np. w testach) podgląd zwraca 404', async () => {
+    const other = await startServer();
+    const c = await login(other.base);
+    expect((await fetch(`${other.base}/api/screen.jpg`, { headers: { Cookie: c } })).status).toBe(404);
+  });
+});
+
+describe('serwer admina: TikTok i fonty', () => {
+  it('dodaje filmik na początek listy i zapisuje config', async () => {
+    let cfg: AppConfig = { ...DEFAULT_CONFIG, tiktok: { handle: '', videos: [{ url: 'https://www.tiktok.com/@a/video/1', title: 'Stary' }] } };
+    const t = await startServer({
+      getConfig: () => cfg,
+      onConfigSaved: (c) => {
+        cfg = c;
+      },
+      fetchTiktok: async (url) => ({ video: { url, title: 'Praga', thumbnail: '/uploads/tiktok/x.jpg' }, warning: '' }),
+    });
+    const cookie = await login(t.base);
+    expect((await postJson(t.base, '/api/tiktok', { url: 'https://evil.example/@a' }, cookie)).status).toBe(400);
+    const res = await postJson(t.base, '/api/tiktok', { url: 'https://www.tiktok.com/@a/video/2' }, cookie);
+    expect(res.status).toBe(200);
+    expect(cfg.tiktok.videos.map((v) => v.title)).toEqual(['Praga', 'Stary']);
+    const saved = JSON.parse(readFileSync(path.join(t.dir, 'config.json'), 'utf-8'));
+    expect(saved.tiktok.videos[0].thumbnail).toBe('/uploads/tiktok/x.jpg');
+  });
+
+  it('serwuje krój panelu, ale tylko znane pliki', async () => {
+    const t = await startServer();
+    const ok = await fetch(`${t.base}/fonts/latin-ext.woff2`);
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('content-type')).toBe('font/woff2');
+    expect((await fetch(`${t.base}/fonts/..%2F..%2Fpackage.json`)).status).toBe(404);
+  });
+});

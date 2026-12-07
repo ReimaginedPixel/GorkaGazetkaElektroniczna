@@ -157,6 +157,8 @@ export function installDemo(): void {
       return () => listeners.delete(cb);
     },
     getAdminInfo: async () => ({ port: 0, protocol: 'http' as const, urls: [] }),
+    onScreenCommand: () => () => {},
+    reportScreen: () => {},
   };
   window.gazetka = api;
   document.body.style.cursor = 'auto';

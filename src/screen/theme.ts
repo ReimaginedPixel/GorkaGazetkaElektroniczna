@@ -21,6 +21,8 @@ export const PANEL_THEME: Record<PanelKind, PanelTheme> = {
   anagram: { bg: '#1F3D2B', ink: '#EEEBE3', muted: '#B9CBB6', accent: '#EDBB4E' },
   urodziny: { bg: '#F2B8C6', ink: '#2A0E18', muted: '#6B2E40', accent: '#9E2F22' },
   qr: { bg: '#2A1B2E', ink: '#F6EEF2', muted: '#CDB6C6', accent: '#F08DAE' },
+  instagram: { bg: '#2A1B2E', ink: '#F6EEF2', muted: '#CDB6C6', accent: '#F08DAE' },
+  tiktok: { bg: '#101012', ink: '#EEEBE3', muted: '#CFCBC0', accent: '#62D6DC' },
 };
 
 // Kolor statusu dzwonka: tylko na pasku na dole (cyfry timera i linia postępu).

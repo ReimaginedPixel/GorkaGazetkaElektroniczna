@@ -7,6 +7,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { DEFAULT_CONFIG } from './defaults';
 import { DEFAULT_SCHEDULE } from './schedule';
+import { PANEL_IDS } from './types';
 import type {
   Announcement,
   Anagram,
@@ -16,9 +17,11 @@ import type {
   Holiday,
   Lesson,
   LessonNamesMap,
+  PanelId,
   QrCode,
   ScheduleMap,
   SchoolEvent,
+  TiktokVideo,
 } from './types';
 
 // Domyślny config jest w osobnym module bez node:fs, żeby mógł go użyć też renderer
@@ -147,6 +150,41 @@ function normStrings(v: unknown): string[] {
   return arr(v).filter((x): x is string => typeof x === 'string');
 }
 
+/** Kolejność paneli: znane id bez powtórzeń, brakujące dopisane na końcu. */
+export function normPanelOrder(v: unknown): PanelId[] {
+  const known = new Set<string>(PANEL_IDS);
+  const out: PanelId[] = [];
+  for (const x of arr(v)) {
+    if (typeof x === 'string' && known.has(x) && !out.includes(x as PanelId)) out.push(x as PanelId);
+  }
+  for (const id of PANEL_IDS) if (!out.includes(id)) out.push(id);
+  return out;
+}
+
+/** Nazwa konta bez @ i bez adresu (ktoś wklei cały link do profilu). */
+export function normHandle(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const m = /(?:instagram\.com|tiktok\.com)\/@?([A-Za-z0-9._]+)/.exec(v);
+  return (m ? m[1] : v).trim().replace(/^@+/, '').replace(/[^A-Za-z0-9._]/g, '').slice(0, 40);
+}
+
+function normTiktokVideos(v: unknown): TiktokVideo[] {
+  return arr(v)
+    .map((t) =>
+      isObj(t) && typeof t.url === 'string' && /^https:\/\//.test(t.url)
+        ? {
+            url: t.url,
+            title: str(t.title, 'Filmik na TikToku'),
+            thumbnail: typeof t.thumbnail === 'string' && t.thumbnail ? t.thumbnail : undefined,
+            author: typeof t.author === 'string' && t.author ? t.author : undefined,
+            addedAt: typeof t.addedAt === 'string' ? t.addedAt : undefined,
+          }
+        : null,
+    )
+    .filter(notNull)
+    .slice(0, 12);
+}
+
 /**
  * Główna normalizacja: cokolwiek -> kompletny, bezpieczny AppConfig.
  *
@@ -168,6 +206,8 @@ export function normalizeConfig(raw: unknown): AppConfig {
   const theme = isObj(raw.theme) ? raw.theme : {};
   const story = isObj(raw.story) ? raw.story : {};
   const tiles = isObj(raw.tiles) ? raw.tiles : {};
+  const instagram = isObj(raw.instagram) ? raw.instagram : {};
+  const tiktok = isObj(raw.tiktok) ? raw.tiktok : {};
   const statusBar = isObj(raw.statusBar) ? raw.statusBar : {};
   const importantDatesRaw = isObj(raw.importantDates) ? raw.importantDates : {};
   const wordOfDayRaw = raw.wordOfDay;
@@ -215,7 +255,20 @@ export function normalizeConfig(raw: unknown): AppConfig {
       lightAfterHour: num(theme.lightAfterHour, d.theme.lightAfterHour),
     },
     story: { intervalSeconds: num(story.intervalSeconds, d.story.intervalSeconds) },
+    panelOrder: normPanelOrder(raw.panelOrder),
+    hiddenNews: arr(raw.hiddenNews).filter((x): x is number => typeof x === 'number' && Number.isInteger(x)),
+    instagram: {
+      handle: normHandle(instagram.handle),
+      caption: str(instagram.caption, ''),
+      photos: normStrings(instagram.photos).slice(0, 4),
+    },
+    tiktok: { handle: normHandle(tiktok.handle), videos: normTiktokVideos(tiktok.videos) },
+    calendarUrl: typeof raw.calendarUrl === 'string' && /^https?:\/\//.test(raw.calendarUrl) ? raw.calendarUrl : '',
     tiles: {
+      news: bool(tiles.news, true),
+      announcements: bool(tiles.announcements, true),
+      instagram: bool(tiles.instagram, true),
+      tiktok: bool(tiles.tiktok, true),
       photos: bool(tiles.photos, true),
       wordOfDay: bool(tiles.wordOfDay, true),
       fact: bool(tiles.fact, true),

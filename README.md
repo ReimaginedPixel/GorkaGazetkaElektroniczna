@@ -49,7 +49,7 @@ animacje się wyłączają. Wszystko to czysty CSS (`src/styles/motion.css`).
 <table>
 <tr>
 <td width="50%"><img src="docs/screenshots/ogloszenie.png" alt="Ogłoszenie: duży tytuł na żółtym tle z rozetą podhalańską"><br><b>Ogłoszenie</b><br>Z panelu admina. Pierwsza linia to tytuł, reszta to opis.</td>
-<td width="50%"><img src="docs/screenshots/kalendarz.jpg" alt="Kalendarz szkolny: pięć najbliższych terminów z liczbą dni"><br><b>Kalendarz</b><br>Pięć najbliższych terminów: wydarzenia, święta i okresy wolne.</td>
+<td width="50%"><img src="docs/screenshots/kalendarz.jpg" alt="Kalendarz szkolny: pięć najbliższych terminów z liczbą dni"><br><b>Kalendarz</b><br>Pięć najbliższych terminów: wydarzenia, święta i okresy wolne. Z linkiem w ustawieniach ma QR do pełnego kalendarza.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/odliczanie.png" alt="Odliczanie: 21 dni i przerwa świąteczna, Gorce nocą i śnieg"><br><b>Odliczanie</b><br>Do najbliższego ważnego terminu, a pod spodem dwa kolejne.</td>
@@ -58,6 +58,10 @@ animacje się wyłączają. Wszystko to czysty CSS (`src/styles/motion.css`).
 <tr>
 <td><img src="docs/screenshots/ciekawostka.jpg" alt="Ciekawostka na zdjęciu Parku Zdrojowego"><br><b>Ciekawostka</b><br>Na zdjęciu okolicy, z podpisem autora zdjęcia.</td>
 <td><img src="docs/screenshots/anagram.png" alt="Anagram: płytki z literami, połowa hasła już odkryta"><br><b>Anagram</b><br>Płytki odkrywają hasło litera po literze, jest podpowiedź.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/instagram.jpg" alt="Instagram: nazwa konta, opis, kod QR i cztery zdjęcia"><br><b>Instagram</b><br>Nazwa konta i QR do profilu, obok 4 zdjęcia wybrane w panelu (bez nich: zdjęcia z aktualności).</td>
+<td><img src="docs/screenshots/tiktok.jpg" alt="TikTok: tytuł filmiku, kod QR i pionowa miniatura na rozmytym tle"><br><b>TikTok</b><br>Ostatni dodany filmik: tytuł, QR i pionowa miniatura z paskiem postępu.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/qr.png" alt="Kod QR do strony szkoły"><br><b>Kod QR</b><br>Dowolny link z panelu admina, do zeskanowania telefonem.</td>
@@ -85,6 +89,7 @@ Parametry `web/kiosk.html` (bez ramki podglądu):
 | `theme` | motyw: `dark`, `light` albo `auto` |
 | `alarm=1` | pokaż pilne ogłoszenie |
 | `offline=1` | bez pobierania aktualności (przykładowe wpisy) |
+| `panel` | tylko jeden panel, np. `panel=instagram` (do zrzutów ekranu) |
 
 Na przykład [`kiosk.html?mode=break&theme=dark`](https://reimaginedpixel.github.io/GorkaGazetkaElektroniczna/kiosk.html?mode=break&theme=dark).
 
@@ -97,7 +102,10 @@ npm run preview:web      # serwer z podglądem
 
 Strona publikuje się sama po każdym pushu na `main`
 (`.github/workflows/pages.yml`: testy, build, publikacja). Jednorazowo trzeba
-włączyć Pages: **Settings → Pages → Source: GitHub Actions**.
+włączyć Pages: **Settings → Pages → Source: GitHub Actions**. Testową gazetkę
+z dowolnej gałęzi zbudujesz w **Actions → Podgląd na GitHub Pages → Run
+workflow**: każde uruchomienie (także w pull requestach) zostawia artefakt
+`gazetka-testowa` do pobrania.
 
 ## Aktualności ze strony szkoły
 
@@ -171,13 +179,31 @@ http://<IP-kiosku>:8137
 ```
 
 Adresy LAN są też wypisywane w konsoli przy starcie i widoczne w panelu
-(zakładka *Bezpieczeństwo*).
+(zakładka *Ustawienia*).
 
-W panelu edytujesz na żywo (po zapisie ekran reaguje od razu, `fs.watch`):
-dzwonki i plan na każdy dzień, ogłoszenia (flaga **„pilne”** daje czerwony
-alarm na cały ekran), zdjęcia (z uploadem), urodziny, wydarzenia, ważne daty
-(koniec roku, ferie, matura), szczęśliwy numerek, lokalizację pogody, hasło
-oraz widoczność każdego rodzaju panelu i elementu paska.
+![Panel administratora: podgląd ekranu na żywo, przyciski slajdów, lista paneli z przełącznikami i strzałkami, obok formularz ogłoszenia i aktualności](docs/screenshots/panel-admina.jpg)
+
+Zakładka **Ekran** to wszystko, czego potrzeba na co dzień:
+
+- **Podgląd ekranu**: zrzut tego, co teraz widać na korytarzu (co 2,5 s),
+  i sygnał „Ekran online”. Strzałki i **Pauza** sterują prawdziwym ekranem,
+  a przyciski 8/10/15/20 s ustawiają czas jednego slajdu.
+- **Panele na ekranie**: przełącznik przy każdym panelu, strzałki do
+  kolejności i **Pokaż teraz** (ekran od razu przechodzi na ten panel).
+- **Nowe ogłoszenie**: tytuł, treść i „Pilne” (czerwony alarm na cały ekran,
+  z przyciskiem „Wyłącz alarm”).
+- **Aktualności**: lista wpisów ze strony szkoły, „Pobierz teraz” i
+  przełącznik, żeby ukryć wybrany wpis.
+- **Social media**: Instagram (nazwa konta i do 4 zdjęć wgranych w panelu)
+  oraz TikTok (wklejasz link do filmiku, serwer pobiera tytuł i miniaturę
+  z publicznego oEmbed TikToka i zapisuje miniaturę lokalnie).
+- **Pasek na dole**: szczęśliwy numerek, pogoda.
+
+Przełączniki, strzałki i formularz ogłoszenia zapisują od razu. W zakładkach
+**Dzwonki**, **Treści** (wydarzenia, ferie, święta, słowo dnia, ciekawostki,
+anagramy, urodziny, kody QR, zdjęcia) i **Ustawienia** (ważne daty, link do
+kalendarza, pogoda, noc, hasło, JSON) zmiany zapisuje przycisk na dolnym
+pasku. Ekran reaguje od razu (`fs.watch` + IPC).
 
 ### ⚠️ Bezpieczeństwo panelu: przeczytaj
 
@@ -289,6 +315,7 @@ npm run typecheck        # TypeScript (node + web)
 ```
 /electron      main.ts (kiosk) · preload.ts · server.ts (panel admina, Express)
                adminPage.ts · newsSync.ts (aktualności ze strony szkoły)
+               tiktok.ts (link do filmiku -> tytuł i miniatura)
 /src           App.tsx · main.tsx
   /screen      Canvas (1920×1080) · PosterStage (slajdy i przejścia) · panels.tsx
                Rail (pasek) · AlarmOverlay · parts · theme (kolory paneli)
@@ -307,6 +334,7 @@ npm run typecheck        # TypeScript (node + web)
 
 ## Na później
 
-Instagram i TikTok szkoły są w projekcie graficznym, ale nie w aplikacji.
-Oficjalne API Instagrama wymaga konta firmowego i logowania po stronie szkoły,
-a nieoficjalnego pobierania nie robimy.
+Instagram jest dziś ręczny: nazwę konta i zdjęcia ustawia się w panelu.
+Automatyczne dociąganie postów wymaga oficjalnego API Instagrama (konto
+firmowe i logowanie po stronie szkoły), a nieoficjalnego pobierania nie
+robimy. TikTok działa z samego linku przez publiczne oEmbed.
